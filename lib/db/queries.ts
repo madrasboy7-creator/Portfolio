@@ -128,9 +128,9 @@ export const DEFAULT_PROJECTS: Project[] = [
     category: "Professional",
     short_description: "An e-commerce platform for a handmade soap brand, featuring product discovery and a smooth, user-friendly online shopping experience.",
     full_description: "Lumina Soaps is an artisanal e-commerce storefront dedicated to organic, handcrafted skincare products. The solution features sensory product storytelling, ingredient transparency filters, persistent cart state, and a friction-free checkout flow designed to showcase craft batch quality.",
-    cover_image_url: "https://images.unsplash.com/photo-1607006314644-88f615370d04?auto=format&fit=crop&w=1200&q=80",
+    cover_image_url: "https://images.unsplash.com/photo-1600857544200-b2f666a9a2ec?auto=format&fit=crop&w=1200&q=80",
     gallery_images: [
-      "https://images.unsplash.com/photo-1607006314644-88f615370d04?auto=format&fit=crop&w=1200&q=80"
+      "https://images.unsplash.com/photo-1600857544200-b2f666a9a2ec?auto=format&fit=crop&w=1200&q=80"
     ],
     technologies: ["Next.js", "React", "Tailwind CSS", "Stripe", "PostgreSQL"],
     features: [

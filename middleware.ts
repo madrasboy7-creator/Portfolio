@@ -48,6 +48,10 @@ export async function middleware(request: NextRequest) {
   // 3. Update Supabase Auth Session
   const { response, user } = await updateSession(request);
 
+  // Authenticated check (Supabase user session or local dev preview session)
+  const isDevSession = isDev && request.cookies.get("dev_admin_session")?.value === "true";
+  const isAuthenticated = !!user || isDevSession;
+
   // Security Headers
   response.headers.set("X-Frame-Options", "DENY");
   response.headers.set("X-Content-Type-Options", "nosniff");
@@ -62,7 +66,7 @@ export async function middleware(request: NextRequest) {
 
     // Case A1: Root path "/" on admin domain -> redirect to /dashboard or /login
     if (pathname === "/") {
-      const target = user ? "/dashboard" : "/login";
+      const target = isAuthenticated ? "/dashboard" : "/login";
       const rewriteUrl = request.nextUrl.clone();
       rewriteUrl.pathname = `/admin${target}`;
       return NextResponse.rewrite(rewriteUrl, { headers: response.headers });
@@ -78,7 +82,7 @@ export async function middleware(request: NextRequest) {
 
     // Case A3: Admin Login page "/login"
     if (pathname === "/login") {
-      if (user) {
+      if (isAuthenticated) {
         // Authenticated admin already, redirect to /dashboard
         const redirectUrl = request.nextUrl.clone();
         redirectUrl.pathname = "/dashboard";
@@ -93,7 +97,7 @@ export async function middleware(request: NextRequest) {
     // Case A4: Clean admin module URLs (/dashboard, /projects, /skills, etc.)
     const isAdminModule = ADMIN_ROUTES.some((route) => pathname === route || pathname.startsWith(`${route}/`));
     if (isAdminModule) {
-      if (!user) {
+      if (!isAuthenticated) {
         // Not authenticated -> redirect to /login
         const redirectUrl = request.nextUrl.clone();
         redirectUrl.pathname = "/login";

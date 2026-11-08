@@ -1,7 +1,19 @@
 import { createClient } from "./server";
+import { cookies } from "next/headers";
 
 export async function checkIsAdmin(): Promise<{ isAdmin: boolean; user: any | null }> {
   try {
+    const isPlaceholder = !process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL.includes("placeholder");
+    if (isPlaceholder && process.env.NODE_ENV !== "production") {
+      const cookieStore = await cookies();
+      if (cookieStore.get("dev_admin_session")?.value === "true") {
+        return {
+          isAdmin: true,
+          user: { id: "dev-admin-id", email: "thirukailashdevil@gmail.com" },
+        };
+      }
+    }
+
     const supabase = await createClient();
     const {
       data: { user },

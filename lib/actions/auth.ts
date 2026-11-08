@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { checkIsAdmin, logAdminActivity } from "@/lib/supabase/admin";
+import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 
 export async function loginAdminAction(formData: FormData) {
@@ -10,6 +11,22 @@ export async function loginAdminAction(formData: FormData) {
 
   if (!email || !password) {
     return { success: false, error: "Email and password are required." };
+  }
+
+  // Local development fallback before live Supabase keys are provided
+  const isPlaceholder = !process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL.includes("placeholder");
+  if (isPlaceholder && process.env.NODE_ENV !== "production") {
+    if (email === "thirukailashdevil@gmail.com") {
+      const cookieStore = await cookies();
+      cookieStore.set("dev_admin_session", "true", {
+        httpOnly: true,
+        path: "/",
+        sameSite: "lax",
+      });
+      return { success: true };
+    } else {
+      return { success: false, error: "Please enter the authorized administrator email: thirukailashdevil@gmail.com" };
+    }
   }
 
   try {
@@ -46,6 +63,9 @@ export async function loginAdminAction(formData: FormData) {
 
 export async function logoutAdminAction() {
   try {
+    const cookieStore = await cookies();
+    cookieStore.delete("dev_admin_session");
+
     const supabase = await createClient();
     const { isAdmin, user } = await checkIsAdmin();
     if (isAdmin && user) {

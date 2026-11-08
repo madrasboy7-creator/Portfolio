@@ -1,6 +1,7 @@
 import React from "react";
 import { Navbar } from "@/components/public/Navbar";
 import { Footer } from "@/components/public/Footer";
+import { DevDomainSwitcher } from "@/components/public/DevDomainSwitcher";
 import { getSocialLinks, getSiteSettings, getProfile } from "@/lib/db/queries";
 
 export async function PublicLayout({ children }: { children: React.ReactNode }) {
@@ -19,6 +20,7 @@ export async function PublicLayout({ children }: { children: React.ReactNode }) 
         tagline={profile.brand_statement}
         brandStatement={brandingSettings?.footer_credit || profile.short_intro}
       />
+      <DevDomainSwitcher />
     </div>
   );
 }

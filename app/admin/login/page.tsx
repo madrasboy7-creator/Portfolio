@@ -77,6 +77,20 @@ export default function AdminLoginPage() {
           </div>
         </div>
 
+        {/* Credentials Info Badge */}
+        <div className="p-3.5 rounded-xl border border-sky-500/30 bg-sky-500/10 text-xs space-y-1">
+          <div className="flex items-center gap-2 font-bold text-sky-400">
+            <KeyRound className="w-4 h-4 text-emerald-400" />
+            <span>Administrator Access</span>
+          </div>
+          <p className="text-[11px] text-muted">
+            <strong className="text-foreground">Admin ID:</strong> <code className="px-1.5 py-0.5 rounded bg-muted-background text-primary font-mono">thirukailashdevil@gmail.com</code>
+          </p>
+          <p className="text-[11px] text-muted">
+            <strong className="text-foreground">Local Dev Password:</strong> Any password (e.g. <code className="px-1.5 py-0.5 rounded bg-muted-background text-emerald-400 font-mono">admin123</code>)
+          </p>
+        </div>
+
         {/* Error Alert */}
         {error && (
           <div className="p-4 rounded-xl border border-rose-500/30 bg-rose-500/10 text-rose-400 text-xs flex items-start gap-2.5">

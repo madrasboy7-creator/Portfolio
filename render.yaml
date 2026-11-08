@@ -1,0 +1,29 @@
+services:
+  - type: web
+    name: thirukailash-portfolio
+    runtime: node
+    plan: starter
+    region: oregon
+    branch: main
+    buildCommand: npm ci && npm run build
+    startCommand: npm run start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: 24.15.0
+      - key: PORTFOLIO_DOMAIN
+        sync: false
+      - key: ADMIN_DOMAIN
+        sync: false
+      - key: NEXT_PUBLIC_PORTFOLIO_URL
+        sync: false
+      - key: NEXT_PUBLIC_ADMIN_URL
+        sync: false
+      - key: NEXT_PUBLIC_SUPABASE_URL
+        sync: false
+      - key: NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      - key: SUPABASE_SECRET_KEY
+        sync: false
+

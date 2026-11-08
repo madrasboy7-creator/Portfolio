@@ -1,0 +1,38 @@
+import React from "react";
+import { createClient } from "@/lib/supabase/server";
+import { ContactMessage } from "@/lib/db/types";
+import { MessagesManager } from "@/components/admin/MessagesManager";
+
+export default async function AdminMessagesPage() {
+  let messages: ContactMessage[] = [];
+
+  try {
+    const supabase = await createClient();
+    const { data } = await supabase
+      .from("contact_messages")
+      .select("*")
+      .order("created_at", { ascending: false });
+
+    if (data) {
+      messages = data as ContactMessage[];
+    }
+  } catch {
+    messages = [];
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="border-b border-border pb-4">
+        <h2 className="text-xl font-black text-foreground">
+          Contact Form Inquiries & Messages
+        </h2>
+        <p className="text-xs text-muted">
+          Review incoming visitor requests, manage reply states, archive correspondence, and filter submissions.
+        </p>
+      </div>
+
+      <MessagesManager initialMessages={messages} />
+    </div>
+  );
+}
+

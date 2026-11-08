@@ -1,0 +1,78 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: #f8fafc;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --border: #e2e8f0;
+  --muted: #64748b;
+  --muted-background: #f1f5f9;
+  --primary: #0284c7;
+  --primary-foreground: #ffffff;
+  --accent: #059669;
+  --accent-foreground: #ffffff;
+  --ring: #38bdf8;
+}
+
+.dark {
+  --background: #090d16;
+  --foreground: #f1f5f9;
+  --card: #0f172a;
+  --card-foreground: #f1f5f9;
+  --border: #1e293b;
+  --muted: #94a3b8;
+  --muted-background: #131b2e;
+  --primary: #38bdf8;
+  --primary-foreground: #090d16;
+  --accent: #10b981;
+  --accent-foreground: #090d16;
+  --ring: #38bdf8;
+}
+
+* {
+  border-color: var(--border);
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  scroll-behavior: smooth;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--background);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--muted);
+}
+
+/* Monogram RT gradient badge */
+.rt-badge {
+  background: linear-gradient(135deg, #0ea5e9 0%, #10b981 100%);
+}
+
+.rt-badge-dark {
+  background: linear-gradient(135deg, #0284c7 0%, #059669 100%);
+}
+
+/* Subtle glow */
+.subtle-glow {
+  box-shadow: 0 0 50px -12px rgba(14, 165, 233, 0.15);
+}
+

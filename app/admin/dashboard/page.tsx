@@ -1,7 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import { getDashboardStats, getProjects } from "@/lib/db/queries";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import { ContactMessage } from "@/lib/db/types";
 import {
   FolderGit2,
@@ -28,16 +28,18 @@ export default async function AdminDashboardPage() {
 
   // Fetch recent messages
   let recentMessages: ContactMessage[] = [];
-  try {
-    const supabase = await createClient();
-    const { data } = await supabase
-      .from("contact_messages")
-      .select("*")
-      .order("created_at", { ascending: false })
-      .limit(3);
-    if (data) recentMessages = data as ContactMessage[];
-  } catch {
-    recentMessages = [];
+  if (isSupabaseConfigured()) {
+    try {
+      const supabase = await createClient();
+      const { data } = await supabase
+        .from("contact_messages")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(3);
+      if (data) recentMessages = data as ContactMessage[];
+    } catch {
+      recentMessages = [];
+    }
   }
 
   const statCards = [

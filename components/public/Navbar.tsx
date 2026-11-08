@@ -61,6 +61,7 @@ export function Navbar() {
                 <Link
                   key={item.name}
                   href={item.href}
+                  prefetch={true}
                   className={`px-3.5 py-1.5 text-xs font-medium rounded-full transition-all duration-200 ${
                     isActive
                       ? "bg-primary text-primary-foreground font-semibold shadow-sm"
@@ -111,6 +112,7 @@ export function Navbar() {
                 <Link
                   key={item.name}
                   href={item.href}
+                  prefetch={true}
                   className={`px-4 py-3 text-sm font-medium rounded-xl transition-colors ${
                     isActive
                       ? "bg-primary text-primary-foreground font-semibold"

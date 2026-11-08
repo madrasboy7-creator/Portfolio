@@ -1,22 +1,24 @@
 import React from "react";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import { AdminActivityLog } from "@/lib/db/types";
 import { History, Shield, Calendar } from "lucide-react";
 
 export default async function AdminActivityLogsPage() {
   let logs: AdminActivityLog[] = [];
 
-  try {
-    const supabase = await createClient();
-    const { data } = await supabase
-      .from("admin_activity_logs")
-      .select("*")
-      .order("created_at", { ascending: false })
-      .limit(50);
+  if (isSupabaseConfigured()) {
+    try {
+      const supabase = await createClient();
+      const { data } = await supabase
+        .from("admin_activity_logs")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(50);
 
-    if (data) logs = data as AdminActivityLog[];
-  } catch {
-    logs = [];
+      if (data) logs = data as AdminActivityLog[];
+    } catch {
+      logs = [];
+    }
   }
 
   return (

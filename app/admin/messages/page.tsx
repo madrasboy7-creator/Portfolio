@@ -1,23 +1,25 @@
 import React from "react";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import { ContactMessage } from "@/lib/db/types";
 import { MessagesManager } from "@/components/admin/MessagesManager";
 
 export default async function AdminMessagesPage() {
   let messages: ContactMessage[] = [];
 
-  try {
-    const supabase = await createClient();
-    const { data } = await supabase
-      .from("contact_messages")
-      .select("*")
-      .order("created_at", { ascending: false });
+  if (isSupabaseConfigured()) {
+    try {
+      const supabase = await createClient();
+      const { data } = await supabase
+        .from("contact_messages")
+        .select("*")
+        .order("created_at", { ascending: false });
 
-    if (data) {
-      messages = data as ContactMessage[];
+      if (data) {
+        messages = data as ContactMessage[];
+      }
+    } catch {
+      messages = [];
     }
-  } catch {
-    messages = [];
   }
 
   return (

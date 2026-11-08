@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import {
   Profile,
   Project,
@@ -364,6 +364,7 @@ export const DEFAULT_SETTINGS: Record<string, any> = {
 // ==========================================
 
 export async function getProfile(): Promise<Profile> {
+  if (!isSupabaseConfigured()) return DEFAULT_PROFILE;
   try {
     const supabase = await createClient();
     const { data, error } = await supabase
@@ -385,6 +386,13 @@ export async function getProjects(options?: {
   limit?: number;
   featuredOnly?: boolean;
 }): Promise<Project[]> {
+  if (!isSupabaseConfigured()) {
+    let list = DEFAULT_PROJECTS;
+    if (options?.featuredOnly) list = list.filter((p) => p.is_featured);
+    if (options?.category && options.category !== "All") list = list.filter((p) => p.category === options.category);
+    if (options?.limit) list = list.slice(0, options.limit);
+    return list;
+  }
   try {
     const supabase = await createClient();
     let query = supabase.from("projects").select("*").order("display_order", { ascending: true });
@@ -421,6 +429,9 @@ export async function getProjects(options?: {
 }
 
 export async function getProjectBySlug(slug: string): Promise<Project | null> {
+  if (!isSupabaseConfigured()) {
+    return DEFAULT_PROJECTS.find((p) => p.slug === slug) || null;
+  }
   try {
     const supabase = await createClient();
     const { data, error } = await supabase
@@ -440,6 +451,7 @@ export async function getProjectBySlug(slug: string): Promise<Project | null> {
 }
 
 export async function getSkillCategories(): Promise<SkillCategory[]> {
+  if (!isSupabaseConfigured()) return DEFAULT_SKILL_CATEGORIES;
   try {
     const supabase = await createClient();
     const { data, error } = await supabase
@@ -455,6 +467,9 @@ export async function getSkillCategories(): Promise<SkillCategory[]> {
 }
 
 export async function getSkills(featuredOnly = false): Promise<Skill[]> {
+  if (!isSupabaseConfigured()) {
+    return featuredOnly ? DEFAULT_SKILLS.filter((s) => s.is_featured) : DEFAULT_SKILLS;
+  }
   try {
     const supabase = await createClient();
     let query = supabase
@@ -481,6 +496,7 @@ export async function getSkills(featuredOnly = false): Promise<Skill[]> {
 }
 
 export async function getExperiences(): Promise<Experience[]> {
+  if (!isSupabaseConfigured()) return DEFAULT_EXPERIENCES;
   try {
     const supabase = await createClient();
     const { data, error } = await supabase
@@ -497,6 +513,7 @@ export async function getExperiences(): Promise<Experience[]> {
 }
 
 export async function getEducation(): Promise<Education[]> {
+  if (!isSupabaseConfigured()) return DEFAULT_EDUCATION;
   try {
     const supabase = await createClient();
     const { data, error } = await supabase
@@ -513,6 +530,9 @@ export async function getEducation(): Promise<Education[]> {
 }
 
 export async function getAchievements(featuredOnly = false): Promise<Achievement[]> {
+  if (!isSupabaseConfigured()) {
+    return featuredOnly ? DEFAULT_ACHIEVEMENTS.filter((a) => a.is_featured) : DEFAULT_ACHIEVEMENTS;
+  }
   try {
     const supabase = await createClient();
     let query = supabase
@@ -536,6 +556,7 @@ export async function getAchievements(featuredOnly = false): Promise<Achievement
 }
 
 export async function getActiveResume(): Promise<Resume> {
+  if (!isSupabaseConfigured()) return DEFAULT_RESUME;
   try {
     const supabase = await createClient();
     const { data, error } = await supabase
@@ -554,6 +575,7 @@ export async function getActiveResume(): Promise<Resume> {
 }
 
 export async function getSocialLinks(): Promise<SocialLink[]> {
+  if (!isSupabaseConfigured()) return DEFAULT_SOCIAL_LINKS;
   try {
     const supabase = await createClient();
     const { data, error } = await supabase
@@ -570,6 +592,9 @@ export async function getSocialLinks(): Promise<SocialLink[]> {
 }
 
 export async function getSiteSettings(key?: string): Promise<Record<string, any>> {
+  if (!isSupabaseConfigured()) {
+    return key ? DEFAULT_SETTINGS[key] || {} : DEFAULT_SETTINGS;
+  }
   try {
     const supabase = await createClient();
     if (key) {
@@ -597,6 +622,17 @@ export async function getSiteSettings(key?: string): Promise<Record<string, any>
 }
 
 export async function getDashboardStats(): Promise<DashboardStats> {
+  if (!isSupabaseConfigured()) {
+    return {
+      totalProjects: DEFAULT_PROJECTS.length,
+      publishedProjects: DEFAULT_PROJECTS.length,
+      draftProjects: 0,
+      totalSkills: DEFAULT_SKILLS.length,
+      experienceEntries: DEFAULT_EXPERIENCES.length,
+      achievements: DEFAULT_ACHIEVEMENTS.length,
+      unreadMessages: 0,
+    };
+  }
   try {
     const supabase = await createClient();
 

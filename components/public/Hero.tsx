@@ -92,6 +92,7 @@ export function Hero({ profile, heroSettings, socialLinks = [] }: HeroProps) {
             <div className="flex flex-wrap items-center justify-center lg:justify-start gap-3 pt-4">
               <Link
                 href="/projects"
+                prefetch={true}
                 className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-primary text-primary-foreground font-semibold text-sm hover:bg-primary-hover shadow-lg shadow-sky-500/20 transition-all hover:scale-[1.02] active:scale-[0.98]"
               >
                 <span>{ctaProjects}</span>
@@ -100,6 +101,7 @@ export function Hero({ profile, heroSettings, socialLinks = [] }: HeroProps) {
 
               <Link
                 href="/resume"
+                prefetch={true}
                 className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-border bg-card/80 backdrop-blur-md text-foreground font-semibold text-sm hover:bg-muted-background transition-all hover:border-primary/40"
               >
                 <Download className="w-4 h-4 text-primary" />
@@ -108,6 +110,7 @@ export function Hero({ profile, heroSettings, socialLinks = [] }: HeroProps) {
 
               <Link
                 href="/contact"
+                prefetch={true}
                 className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-border bg-card/40 text-foreground/80 font-semibold text-sm hover:text-foreground hover:bg-muted-background transition-colors"
               >
                 <Mail className="w-4 h-4 text-emerald-500" />

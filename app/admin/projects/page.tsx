@@ -1,26 +1,26 @@
 import React from "react";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import { Project } from "@/lib/db/types";
 import { DEFAULT_PROJECTS } from "@/lib/db/queries";
 import { ProjectsManager } from "@/components/admin/ProjectsManager";
 
 export default async function AdminProjectsPage() {
-  let projects: Project[] = [];
+  let projects: Project[] = DEFAULT_PROJECTS;
 
-  try {
-    const supabase = await createClient();
-    const { data, error } = await supabase
-      .from("projects")
-      .select("*")
-      .order("display_order", { ascending: true });
+  if (isSupabaseConfigured()) {
+    try {
+      const supabase = await createClient();
+      const { data, error } = await supabase
+        .from("projects")
+        .select("*")
+        .order("display_order", { ascending: true });
 
-    if (!error && data && data.length > 0) {
-      projects = data as Project[];
-    } else {
+      if (!error && data && data.length > 0) {
+        projects = data as Project[];
+      }
+    } catch {
       projects = DEFAULT_PROJECTS;
     }
-  } catch {
-    projects = DEFAULT_PROJECTS;
   }
 
   return (

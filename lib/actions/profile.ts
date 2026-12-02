@@ -112,3 +112,71 @@ export async function updateProfileAction(
     return { success: false, error: error?.message || "Failed to save profile." };
   }
 }
+
+export async function updateProfileAvatarAction(
+  avatarUrl: string | null,
+  previousAvatarUrl?: string | null
+) {
+  if (!isSupabaseConfigured()) {
+    return { success: false, error: "Database backend is not configured." };
+  }
+
+  const { isAdmin, error: authError } = await checkIsAdmin();
+  if (!isAdmin) return { success: false, error: authError || "Unauthorized access." };
+
+  try {
+    const supabase = await createClient();
+    const { data: existing, error: fetchError } = await supabase
+      .from("profiles")
+      .select("id")
+      .limit(1)
+      .maybeSingle();
+
+    if (fetchError) {
+      return { success: false, error: `Failed to read profile: ${fetchError.message}` };
+    }
+    if (!existing?.id) {
+      return {
+        success: false,
+        error: "Profile record does not exist yet. Fill out and save profile details first.",
+      };
+    }
+
+    const { data, error } = await supabase
+      .from("profiles")
+      .update({
+        avatar_url: avatarUrl,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", existing.id)
+      .select()
+      .single();
+
+    if (error) {
+      return { success: false, error: error.message };
+    }
+
+    if (previousAvatarUrl && previousAvatarUrl !== avatarUrl) {
+      await deleteStorageAssetByUrlAction(previousAvatarUrl);
+    }
+
+    await logAdminActivity("UPDATE_AVATAR", "profile", existing.id, {
+      has_avatar: Boolean(avatarUrl),
+    });
+
+    revalidatePath("/", "layout");
+    revalidatePath("/");
+    revalidatePath("/about");
+    revalidatePath("/resume");
+    revalidatePath("/contact");
+    revalidatePath("/admin/profile");
+    revalidatePath("/admin/dashboard");
+
+    return { success: true, data: data as Profile };
+  } catch (error: any) {
+    return {
+      success: false,
+      error: error?.message || "Failed to update profile photograph.",
+    };
+  }
+}

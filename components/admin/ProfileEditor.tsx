@@ -4,7 +4,10 @@ import React, { useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { Profile } from "@/lib/db/types";
-import { updateProfileAction } from "@/lib/actions/profile";
+import {
+  updateProfileAction,
+  updateProfileAvatarAction,
+} from "@/lib/actions/profile";
 import { uploadAssetAction } from "@/lib/actions/storage";
 import {
   Save,
@@ -42,11 +45,24 @@ export function ProfileEditor({ initialProfile }: { initialProfile: Profile }) {
     try {
       const res = await uploadAssetAction(formData);
       if (res.success && res.url) {
-        setProfile((prev) => ({ ...prev, avatar_url: res.url }));
-        setFeedback({
-          type: "success",
-          text: "Photograph uploaded to storage. Click Save Profile Changes to persist it to the database.",
-        });
+        const dbRes = await updateProfileAvatarAction(res.url, savedAvatarUrl);
+        if (dbRes.success && dbRes.data) {
+          setProfile(dbRes.data);
+          setSavedAvatarUrl(dbRes.data.avatar_url);
+          setFeedback({
+            type: "success",
+            text: "Photograph uploaded and saved! Public portfolio (Home & About Me) updated.",
+          });
+          router.refresh();
+        } else {
+          setProfile((prev) => ({ ...prev, avatar_url: res.url! }));
+          setFeedback({
+            type: "error",
+            text:
+              dbRes.error ||
+              "Uploaded to storage, but failed to save photo URL to database. Click Save Profile Changes.",
+          });
+        }
       } else {
         setFeedback({
           type: "error",
@@ -55,6 +71,33 @@ export function ProfileEditor({ initialProfile }: { initialProfile: Profile }) {
       }
     } catch {
       setFeedback({ type: "error", text: "Network or server error uploading avatar." });
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  async function handleRemoveAvatar() {
+    if (uploading || loading) return;
+    setUploading(true);
+    setFeedback(null);
+    try {
+      const dbRes = await updateProfileAvatarAction(null, savedAvatarUrl);
+      if (dbRes.success && dbRes.data) {
+        setProfile(dbRes.data);
+        setSavedAvatarUrl(null);
+        setFeedback({
+          type: "success",
+          text: "Profile photograph removed from database and public portfolio.",
+        });
+        router.refresh();
+      } else {
+        setFeedback({
+          type: "error",
+          text: dbRes.error || "Failed to remove profile photograph.",
+        });
+      }
+    } catch {
+      setFeedback({ type: "error", text: "Error removing profile photograph." });
     } finally {
       setUploading(false);
     }
@@ -159,7 +202,7 @@ export function ProfileEditor({ initialProfile }: { initialProfile: Profile }) {
               <button
                 type="button"
                 disabled={uploading || loading}
-                onClick={() => setProfile((prev) => ({ ...prev, avatar_url: null }))}
+                onClick={handleRemoveAvatar}
                 className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-border text-xs font-semibold text-rose-500 hover:bg-rose-500/10 transition-colors"
               >
                 <Trash2 className="w-3.5 h-3.5" />

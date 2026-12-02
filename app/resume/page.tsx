@@ -13,6 +13,8 @@ import {
   Code2,
 } from "lucide-react";
 
+export const dynamic = "force-dynamic";
+
 export default async function ResumePage() {
   const [resume, profile, experiences, educationList, skills] = await Promise.all([
     getActiveResume(),

@@ -1,32 +1,34 @@
 "use client";
 
 import React, { useState } from "react";
+import { useRouter } from "next/navigation";
 import { updateSiteSettingsAction } from "@/lib/actions/settings";
 import {
-  Save,
   CheckCircle2,
   AlertCircle,
   Loader2,
   Sliders,
   Globe,
-  Palette,
   Layers,
   Sparkles,
 } from "lucide-react";
 
 export function SettingsManager({ initialSettings }: { initialSettings: Record<string, any> }) {
+  const router = useRouter();
   const [settings, setSettings] = useState<Record<string, any>>(initialSettings);
   const [activeTab, setActiveTab] = useState<"branding" | "hero" | "sections" | "seo">("branding");
   const [loading, setLoading] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   async function handleSave(tabKey: string) {
+    if (loading) return;
     setLoading(true);
     setFeedback(null);
     try {
       const res = await updateSiteSettingsAction(tabKey, settings[tabKey] || {});
       if (res.success) {
         setFeedback({ type: "success", text: `Saved ${tabKey} settings to Supabase!` });
+        router.refresh();
       } else {
         setFeedback({ type: "error", text: res.error || "Save failed." });
       }

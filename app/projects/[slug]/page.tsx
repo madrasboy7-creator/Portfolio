@@ -15,6 +15,8 @@ import {
   Code2,
 } from "lucide-react";
 
+export const dynamic = "force-dynamic";
+
 export async function generateStaticParams() {
   const projects = await getProjects();
   return projects.map((p) => ({ slug: p.slug }));

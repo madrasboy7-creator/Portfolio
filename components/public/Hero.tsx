@@ -1,32 +1,41 @@
 import React from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { Profile, SocialLink } from "@/lib/db/types";
+import { SectionBackdrop } from "@/components/public/SectionBackdrop";
+import { PortraitShowcase } from "@/components/public/PortraitShowcase";
 import {
   ArrowDown,
+  ArrowRight,
+  Award,
+  Code2,
   Download,
-  Mail,
-  MapPin,
-  ShieldCheck,
-  Github,
-  Linkedin,
-  Instagram,
   Facebook,
-  Sparkles,
+  Github,
+  Instagram,
+  Layers,
+  Linkedin,
+  Mail,
 } from "lucide-react";
+
+export interface HeroStatItem {
+  value: string;
+  label: string;
+  icon: "projects" | "achievement" | "skills";
+}
 
 interface HeroProps {
   profile: Profile;
   heroSettings?: Record<string, any>;
   socialLinks?: SocialLink[];
+  stats?: HeroStatItem[];
 }
 
-export function Hero({ profile, heroSettings, socialLinks = [] }: HeroProps) {
+export function Hero({ profile, heroSettings, socialLinks = [], stats = [] }: HeroProps) {
   const title = heroSettings?.title || profile.full_name;
   const subtitle = heroSettings?.subtitle || profile.bio;
-  const ctaProjects = heroSettings?.cta_projects_label || "View Projects";
+  const ctaProjects = heroSettings?.cta_projects_label || "View My Projects";
   const ctaResume = heroSettings?.cta_resume_label || "Download Resume";
-  const ctaContact = heroSettings?.cta_contact_label || "Get in Touch";
+  const tagline = profile.brand_statement || heroSettings?.highlighted_phrase || "Discipline Beyond Code";
 
   const getSocialIcon = (platform: string) => {
     const p = platform.toLowerCase();
@@ -37,98 +46,75 @@ export function Hero({ profile, heroSettings, socialLinks = [] }: HeroProps) {
     return <Mail className="w-4 h-4" />;
   };
 
+  const getStatIcon = (icon: HeroStatItem["icon"]) => {
+    if (icon === "projects") return <Layers className="w-5 h-5 text-[#155eef] dark:text-sky-400" />;
+    if (icon === "achievement") return <Award className="w-5 h-5 text-[#155eef] dark:text-sky-400" />;
+    return <Code2 className="w-5 h-5 text-[#155eef] dark:text-sky-400" />;
+  };
+
   return (
-    <section className="relative overflow-hidden pt-6 pb-20 sm:pb-28">
-      {/* Decorative gradient glow backgrounds */}
-      <div className="absolute top-10 left-1/2 -translate-x-1/2 w-[600px] h-[350px] bg-gradient-to-tr from-sky-500/10 via-cyan-500/10 to-emerald-500/10 blur-[100px] pointer-events-none rounded-full" />
+    <section className="relative overflow-hidden bg-gradient-to-br from-white via-[#f7faff] to-[#eef4ff] dark:from-[#090d16] dark:via-[#0b1120] dark:to-[#0f172a] pt-8 pb-16 sm:pt-12 sm:pb-24">
+      <SectionBackdrop variant="hero" />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-        <div className="flex flex-col lg:flex-row items-center gap-12 lg:gap-16">
-          {/* Left Column: Text & Content */}
-          <div className="flex-1 text-center lg:text-left space-y-6">
-            {/* Status & Philosophy Badges */}
-            <div className="flex flex-wrap items-center justify-center lg:justify-start gap-3">
-              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
-                <span>{profile.hero_badge || "Available for Opportunities"}</span>
-              </div>
+        <div className="grid grid-cols-1 lg:grid-cols-12 items-center gap-10 lg:gap-12">
+          {/* Left Column: Greeting, Name, Designation, Tagline, CTAs, Socials & Stats */}
+          <div className="lg:col-span-7 text-center lg:text-left space-y-5">
+            <div className="space-y-2">
+              <p className="text-lg sm:text-xl font-semibold text-[#0f2347] dark:text-slate-200">
+                Hello, I&apos;m
+              </p>
 
-              <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-900/40 border border-slate-700/40 text-xs font-mono text-muted">
-                <ShieldCheck className="w-3.5 h-3.5 text-sky-400" />
-                <span>{profile.brand_statement || "Discipline Beyond Code"}</span>
-              </div>
-            </div>
-
-            {/* Main Headline */}
-            <div className="space-y-3">
-              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight text-foreground">
-                Hi, I'm <span className="bg-gradient-to-r from-sky-400 via-cyan-400 to-emerald-400 bg-clip-text text-transparent">{title}</span>
+              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.08] bg-gradient-to-r from-[#1d4ed8] via-[#2563eb] to-[#0ea5e9] bg-clip-text text-transparent">
+                {title}
               </h1>
-              <p className="text-lg sm:text-xl font-medium text-foreground/85 font-mono">
+
+              <p className="text-base sm:text-xl font-bold text-[#0f2347] dark:text-slate-100 pt-1">
                 {profile.title}
               </p>
             </div>
 
-            {/* Short Intro */}
-            <p className="text-base sm:text-lg text-muted max-w-2xl leading-relaxed">
+            {/* Highlighted Tagline */}
+            <p className="text-sm sm:text-base font-bold tracking-wide text-[#155eef] dark:text-sky-400">
+              {tagline}
+            </p>
+
+            {/* Short Introduction */}
+            <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 max-w-xl mx-auto lg:mx-0 leading-relaxed">
               {profile.short_intro || subtitle}
             </p>
 
-            {/* Location & Contact Meta */}
-            <div className="flex flex-wrap items-center justify-center lg:justify-start gap-4 text-xs text-muted pt-1">
-              <div className="flex items-center gap-1.5">
-                <MapPin className="w-4 h-4 text-primary" />
-                <span>{profile.location}</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <Mail className="w-4 h-4 text-emerald-500" />
-                <a href={`mailto:${profile.email}`} className="hover:text-primary transition-colors">
-                  {profile.email}
-                </a>
-              </div>
-            </div>
-
             {/* Primary Action Buttons */}
-            <div className="flex flex-wrap items-center justify-center lg:justify-start gap-3 pt-4">
+            <div className="flex flex-wrap items-center justify-center lg:justify-start gap-3.5 pt-2">
               <Link
                 href="/projects"
                 prefetch={true}
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-primary text-primary-foreground font-semibold text-sm hover:bg-primary-hover shadow-lg shadow-sky-500/20 transition-all hover:scale-[1.02] active:scale-[0.98]"
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#0d47a1] hover:bg-[#0a3880] text-white font-semibold text-sm shadow-lg shadow-blue-900/15 transition-all hover:-translate-y-0.5 active:translate-y-0"
               >
                 <span>{ctaProjects}</span>
-                <ArrowDown className="w-4 h-4" />
+                <ArrowRight className="w-4 h-4" />
               </Link>
 
               <Link
                 href="/resume"
                 prefetch={true}
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-border bg-card/80 backdrop-blur-md text-foreground font-semibold text-sm hover:bg-muted-background transition-all hover:border-primary/40"
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-[#0f2347] dark:text-slate-100 font-semibold text-sm shadow-sm hover:border-blue-300 hover:bg-blue-50/50 dark:hover:bg-slate-800 transition-all"
               >
-                <Download className="w-4 h-4 text-primary" />
+                <Download className="w-4 h-4 text-[#155eef] dark:text-sky-400" />
                 <span>{ctaResume}</span>
-              </Link>
-
-              <Link
-                href="/contact"
-                prefetch={true}
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-border bg-card/40 text-foreground/80 font-semibold text-sm hover:text-foreground hover:bg-muted-background transition-colors"
-              >
-                <Mail className="w-4 h-4 text-emerald-500" />
-                <span>{ctaContact}</span>
               </Link>
             </div>
 
-            {/* Social Links Row */}
+            {/* Social Media Icons */}
             {socialLinks.length > 0 && (
-              <div className="flex items-center justify-center lg:justify-start gap-2 pt-3">
-                <span className="text-xs font-mono text-muted mr-1">Connect:</span>
+              <div className="flex items-center justify-center lg:justify-start gap-2.5 pt-2">
                 {socialLinks.map((link) => (
                   <a
                     key={link.id}
                     href={link.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="p-2 rounded-lg border border-border bg-card/60 hover:bg-muted-background hover:text-primary hover:border-primary/40 transition-all text-muted"
+                    className="w-9 h-9 rounded-full bg-[#0f2347] hover:bg-[#155eef] dark:bg-slate-800 dark:hover:bg-sky-500 text-white flex items-center justify-center shadow-sm transition-all hover:-translate-y-0.5"
                     aria-label={link.platform}
                     title={link.platform}
                   >
@@ -137,53 +123,52 @@ export function Hero({ profile, heroSettings, socialLinks = [] }: HeroProps) {
                 ))}
               </div>
             )}
-          </div>
 
-          {/* Right Column: Profile Image / RT Initial Monogram Showcase */}
-          <div className="relative shrink-0 w-64 sm:w-80 lg:w-96 flex flex-col items-center">
-            <div className="relative w-64 h-64 sm:w-80 sm:h-80 rounded-3xl p-1.5 bg-gradient-to-tr from-sky-500 via-cyan-500 to-emerald-500 shadow-2xl">
-              <div className="w-full h-full rounded-[22px] overflow-hidden bg-slate-950 flex flex-col items-center justify-center relative">
-                {profile.avatar_url ? (
-                  <Image
-                    src={profile.avatar_url}
-                    alt={profile.full_name}
-                    fill
-                    className="object-cover"
-                    priority
-                  />
-                ) : (
-                  // Clean Initials Monogram Placeholder (as requested in Section 4)
-                  <div className="flex flex-col items-center justify-center p-8 text-center space-y-4">
-                    <div className="w-28 h-28 rounded-2xl bg-gradient-to-br from-slate-900 to-slate-800 border border-white/10 flex items-center justify-center shadow-inner">
-                      <span className="font-mono font-black text-5xl tracking-tighter">
-                        <span className="text-sky-400">R</span>
-                        <span className="text-emerald-400 -ml-1">T</span>
-                      </span>
+            {/* Bottom Statistics Row */}
+            {stats.length > 0 && (
+              <div className="pt-5 border-t border-blue-100/90 dark:border-slate-800 flex flex-wrap items-center justify-center lg:justify-start gap-6 sm:gap-10">
+                {stats.map((stat, idx) => (
+                  <div key={idx} className="flex items-center gap-3 text-left">
+                    <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-slate-800/80 border border-blue-100 dark:border-slate-700 flex items-center justify-center shrink-0">
+                      {getStatIcon(stat.icon)}
                     </div>
                     <div>
-                      <h3 className="font-bold text-white text-base tracking-tight">
-                        R.N. Thirukailash
-                      </h3>
-                      <p className="text-xs font-mono text-sky-400/80">
-                        1st Dan Black Belt • Full-Stack
-                      </p>
+                      <div className="text-xl sm:text-2xl font-extrabold text-[#0f2347] dark:text-white leading-none">
+                        {stat.value}
+                      </div>
+                      <div className="text-xs font-medium text-slate-500 dark:text-slate-400 mt-1">
+                        {stat.label}
+                      </div>
                     </div>
                   </div>
-                )}
-
-                {/* Floating Martial Arts Discipline Badge */}
-                <div className="absolute -bottom-1 -right-1 bg-slate-900/90 backdrop-blur-md border border-emerald-500/40 px-3.5 py-1.5 rounded-xl shadow-lg flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-emerald-400" />
-                  <span className="text-xs font-mono font-semibold text-emerald-400">
-                    Shorin-Ryu Karate
-                  </span>
-                </div>
+                ))}
               </div>
-            </div>
+            )}
           </div>
+
+          {/* Right Column: Prominent Portrait Showcase */}
+          <div className="lg:col-span-5 relative flex flex-col items-center">
+            <PortraitShowcase
+              avatarUrl={profile.avatar_url}
+              fullName={profile.full_name}
+              subtitle={tagline}
+              variant="hero"
+            />
+          </div>
+        </div>
+
+        {/* Circular Scroll-Down Button */}
+        <div className="mt-8 lg:mt-4 flex justify-center lg:justify-end">
+          <a
+            href="#featured-projects"
+            aria-label="Scroll to next section"
+            title="Scroll down"
+            className="w-10 h-10 rounded-full bg-[#155eef] hover:bg-[#0d47a1] text-white shadow-lg shadow-blue-600/25 flex items-center justify-center transition-all hover:translate-y-0.5"
+          >
+            <ArrowDown className="w-4 h-4" />
+          </a>
         </div>
       </div>
     </section>
   );
 }
-

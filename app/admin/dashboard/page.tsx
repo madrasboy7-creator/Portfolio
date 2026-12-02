@@ -2,6 +2,7 @@ import React from "react";
 import Link from "next/link";
 import { getDashboardStats, getProjects } from "@/lib/db/queries";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
+import { requireAdminOrRedirect } from "@/lib/supabase/admin";
 import { ContactMessage } from "@/lib/db/types";
 import {
   FolderGit2,
@@ -12,21 +13,22 @@ import {
   Plus,
   ArrowUpRight,
   Eye,
-  CheckCircle,
-  Clock,
-  Sparkles,
   FileText,
   User,
   Settings,
+  CheckCircle2,
 } from "lucide-react";
 
+export const dynamic = "force-dynamic";
+
 export default async function AdminDashboardPage() {
+  await requireAdminOrRedirect();
+
   const [stats, projects] = await Promise.all([
     getDashboardStats(),
-    getProjects({ limit: 4 }),
+    getProjects({ includeAllStatuses: true, limit: 4 }),
   ]);
 
-  // Fetch recent messages
   let recentMessages: ContactMessage[] = [];
   if (isSupabaseConfigured()) {
     try {
@@ -54,54 +56,55 @@ export default async function AdminDashboardPage() {
     {
       title: "Skills Registered",
       value: stats.totalSkills,
-      sub: "Across 7 Technical Domains",
+      sub: `Across ${stats.skillCategories} Categories`,
       icon: Code2,
       color: "text-emerald-400 bg-emerald-500/10",
       href: "/skills",
     },
     {
-      title: "Experience Entries",
-      value: stats.experienceEntries,
-      sub: "Internships & Leadership",
-      icon: Briefcase,
-      color: "text-cyan-400 bg-cyan-500/10",
-      href: "/experience",
-    },
-    {
       title: "Achievements",
       value: stats.achievements,
-      sub: "Martial Arts & Accolades",
+      sub: `${stats.experienceEntries} Experience Entries`,
       icon: Award,
       color: "text-amber-400 bg-amber-500/10",
       href: "/achievements",
     },
     {
-      title: "Unread Inquiries",
-      value: stats.unreadMessages,
-      sub: "Requires Review",
+      title: "Messages",
+      value: stats.totalMessages,
+      sub: `${stats.unreadMessages} Unread Inquiries`,
       icon: Mail,
-      color: stats.unreadMessages > 0 ? "text-rose-400 bg-rose-500/10" : "text-muted bg-muted-background",
+      color:
+        stats.unreadMessages > 0
+          ? "text-rose-400 bg-rose-500/10"
+          : "text-muted bg-muted-background",
       href: "/messages",
+    },
+    {
+      title: "Profile Completion",
+      value: `${stats.profileCompletion}%`,
+      sub: "Bio, Avatar, Education & Resume",
+      icon: CheckCircle2,
+      color: "text-cyan-400 bg-cyan-500/10",
+      href: "/profile",
     },
   ];
 
   return (
     <div className="space-y-8">
-      {/* Welcome Banner */}
       <div className="p-6 sm:p-8 rounded-3xl border border-border bg-gradient-to-r from-sky-950/20 via-card to-emerald-950/20 flex flex-col sm:flex-row sm:items-center justify-between gap-6 shadow-sm">
         <div className="space-y-2">
-          <span className="text-xs font-mono font-semibold text-emerald-400 uppercase tracking-wider">
+          <span className="text-xs font-mono font-semibold text-emerald-500 uppercase tracking-wider">
             Operational Dashboard
           </span>
           <h2 className="text-2xl sm:text-3xl font-black text-foreground">
-            Welcome Back, Thirukailash
+            Portfolio Content Control Center
           </h2>
           <p className="text-xs sm:text-sm text-muted max-w-xl">
-            All dynamic public portfolio sections are synced with Supabase. Updates to projects, skills, or settings take effect immediately.
+            All public portfolio sections are synced with Supabase. Updates to profile, skills, projects, resume, or settings persist directly to the database.
           </p>
         </div>
 
-        {/* Quick Add Action */}
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           <Link
             href="/projects"
@@ -151,7 +154,6 @@ export default async function AdminDashboardPage() {
 
       {/* Main Grid: Recent Projects & Messages */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Recent Projects */}
         <div className="lg:col-span-2 rounded-2xl border border-border bg-card/60 backdrop-blur-md p-6 space-y-5">
           <div className="flex items-center justify-between border-b border-border pb-4">
             <div>
@@ -159,7 +161,7 @@ export default async function AdminDashboardPage() {
                 Recent Projects
               </h3>
               <p className="text-xs text-muted">
-                Published & draft projects in database
+                Published &amp; draft projects in database
               </p>
             </div>
             <Link
@@ -172,62 +174,66 @@ export default async function AdminDashboardPage() {
           </div>
 
           <div className="space-y-3">
-            {projects.map((project) => (
-              <div
-                key={project.id}
-                className="p-4 rounded-xl border border-border bg-card flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:border-primary/30 transition-colors"
-              >
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span
-                      className={`px-2 py-0.5 text-[10px] font-semibold rounded-full border ${
-                        project.status === "published"
-                          ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/30"
-                          : "bg-amber-500/10 text-amber-400 border-amber-500/30"
-                      }`}
-                    >
-                      {project.status.toUpperCase()}
-                    </span>
-                    <span className="text-xs font-mono text-muted">
-                      {project.category}
-                    </span>
+            {projects.length > 0 ? (
+              projects.map((project) => (
+                <div
+                  key={project.id}
+                  className="p-4 rounded-xl border border-border bg-card flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:border-primary/30 transition-colors"
+                >
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <span
+                        className={`px-2 py-0.5 text-[10px] font-semibold rounded-full border ${
+                          project.status === "published"
+                            ? "bg-emerald-500/10 text-emerald-500 border-emerald-500/30"
+                            : "bg-amber-500/10 text-amber-500 border-amber-500/30"
+                        }`}
+                      >
+                        {project.status.toUpperCase()}
+                      </span>
+                      <span className="text-xs font-mono text-muted">
+                        {project.category}
+                      </span>
+                    </div>
+                    <h4 className="font-bold text-sm text-foreground">
+                      {project.title}
+                    </h4>
+                    <p className="text-xs text-muted line-clamp-1">
+                      {project.short_description}
+                    </p>
                   </div>
-                  <h4 className="font-bold text-sm text-foreground">
-                    {project.title}
-                  </h4>
-                  <p className="text-xs text-muted line-clamp-1">
-                    {project.short_description}
-                  </p>
-                </div>
 
-                <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
-                  <Link
-                    href={`/projects`}
-                    className="px-3 py-1.5 rounded-lg border border-border text-xs font-semibold text-foreground hover:bg-muted-background"
-                  >
-                    Edit
-                  </Link>
-                  <a
-                    href={`/projects/${project.slug}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="p-1.5 rounded-lg border border-border text-muted hover:text-primary"
-                    title="Preview on Public Domain"
-                  >
-                    <Eye className="w-4 h-4" />
-                  </a>
+                  <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
+                    <Link
+                      href="/projects"
+                      className="px-3 py-1.5 rounded-lg border border-border text-xs font-semibold text-foreground hover:bg-muted-background"
+                    >
+                      Manage
+                    </Link>
+                    <a
+                      href={`${process.env.NEXT_PUBLIC_PORTFOLIO_URL || ""}/projects/${project.slug}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="p-1.5 rounded-lg border border-border text-muted hover:text-primary"
+                      title="Preview on Public Domain"
+                    >
+                      <Eye className="w-4 h-4" />
+                    </a>
+                  </div>
                 </div>
-              </div>
-            ))}
+              ))
+            ) : (
+              <p className="text-xs text-muted text-center py-6">
+                No projects stored in the database yet.
+              </p>
+            )}
           </div>
         </div>
 
-        {/* Quick Actions & Recent Messages */}
         <div className="space-y-6">
-          {/* Quick Actions */}
           <div className="rounded-2xl border border-border bg-card/60 backdrop-blur-md p-6 space-y-4">
             <h3 className="font-bold text-base text-foreground">
-              Quick Shortcuts
+              Quick Actions
             </h3>
             <div className="grid grid-cols-2 gap-2.5">
               <Link
@@ -241,10 +247,20 @@ export default async function AdminDashboardPage() {
               </Link>
 
               <Link
+                href="/skills"
+                className="p-3 rounded-xl border border-border bg-card hover:bg-muted-background transition-colors text-center space-y-1.5"
+              >
+                <Code2 className="w-4 h-4 text-emerald-400 mx-auto" />
+                <span className="text-xs font-semibold block text-foreground">
+                  Update Skills
+                </span>
+              </Link>
+
+              <Link
                 href="/resume"
                 className="p-3 rounded-xl border border-border bg-card hover:bg-muted-background transition-colors text-center space-y-1.5"
               >
-                <FileText className="w-4 h-4 text-emerald-400 mx-auto" />
+                <FileText className="w-4 h-4 text-amber-400 mx-auto" />
                 <span className="text-xs font-semibold block text-foreground">
                   Update Resume
                 </span>
@@ -254,9 +270,19 @@ export default async function AdminDashboardPage() {
                 href="/messages"
                 className="p-3 rounded-xl border border-border bg-card hover:bg-muted-background transition-colors text-center space-y-1.5"
               >
-                <Mail className="w-4 h-4 text-amber-400 mx-auto" />
+                <Mail className="w-4 h-4 text-rose-400 mx-auto" />
                 <span className="text-xs font-semibold block text-foreground">
-                  Inquiries
+                  View Messages
+                </span>
+              </Link>
+
+              <Link
+                href="/experience"
+                className="p-3 rounded-xl border border-border bg-card hover:bg-muted-background transition-colors text-center space-y-1.5"
+              >
+                <Briefcase className="w-4 h-4 text-indigo-400 mx-auto" />
+                <span className="text-xs font-semibold block text-foreground">
+                  Experience
                 </span>
               </Link>
 
@@ -272,7 +298,6 @@ export default async function AdminDashboardPage() {
             </div>
           </div>
 
-          {/* Recent Inquiries Preview */}
           <div className="rounded-2xl border border-border bg-card/60 backdrop-blur-md p-6 space-y-4">
             <div className="flex items-center justify-between border-b border-border pb-3">
               <h3 className="font-bold text-sm text-foreground">
@@ -316,4 +341,3 @@ export default async function AdminDashboardPage() {
     </div>
   );
 }
-

@@ -8,12 +8,23 @@ export async function updateSession(request: NextRequest) {
     },
   });
 
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+  const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim();
 
-  if (!supabaseUrl || !supabaseAnonKey || supabaseUrl.includes("placeholder")) {
-    return { response, user: null };
+  if (
+    !supabaseUrl ||
+    !supabaseAnonKey ||
+    supabaseUrl.includes("placeholder") ||
+    supabaseUrl.includes("your-project") ||
+    supabaseAnonKey.includes("placeholder") ||
+    supabaseAnonKey.includes("your-supabase")
+  ) {
+    return { response, user: null, isAdminUser: false };
   }
+
+  const isHttps =
+    request.nextUrl.protocol === "https:" ||
+    request.headers.get("x-forwarded-proto") === "https";
 
   const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
     cookies: {
@@ -31,7 +42,7 @@ export async function updateSession(request: NextRequest) {
           response.cookies.set(name, value, {
             ...options,
             httpOnly: true,
-            secure: process.env.NODE_ENV === "production",
+            secure: isHttps,
             sameSite: "lax",
             path: "/",
           })
@@ -45,6 +56,15 @@ export async function updateSession(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  return { response, user, supabase };
-}
+  let isAdminUser = false;
+  if (user) {
+    const { data: adminRecord } = await supabase
+      .from("admin_users")
+      .select("id")
+      .eq("id", user.id)
+      .maybeSingle();
+    isAdminUser = !!adminRecord;
+  }
 
+  return { response, user, isAdminUser, supabase };
+}

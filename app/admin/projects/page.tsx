@@ -1,27 +1,13 @@
 import React from "react";
-import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
-import { Project } from "@/lib/db/types";
-import { DEFAULT_PROJECTS } from "@/lib/db/queries";
+import { getProjects } from "@/lib/db/queries";
+import { requireAdminOrRedirect } from "@/lib/supabase/admin";
 import { ProjectsManager } from "@/components/admin/ProjectsManager";
 
+export const dynamic = "force-dynamic";
+
 export default async function AdminProjectsPage() {
-  let projects: Project[] = DEFAULT_PROJECTS;
-
-  if (isSupabaseConfigured()) {
-    try {
-      const supabase = await createClient();
-      const { data, error } = await supabase
-        .from("projects")
-        .select("*")
-        .order("display_order", { ascending: true });
-
-      if (!error && data && data.length > 0) {
-        projects = data as Project[];
-      }
-    } catch {
-      projects = DEFAULT_PROJECTS;
-    }
-  }
+  await requireAdminOrRedirect();
+  const projects = await getProjects({ includeAllStatuses: true });
 
   return (
     <div className="space-y-6">
@@ -38,4 +24,3 @@ export default async function AdminProjectsPage() {
     </div>
   );
 }
-

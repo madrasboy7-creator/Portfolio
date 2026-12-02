@@ -1,9 +1,8 @@
 "use server";
 
-import { createClient } from "@/lib/supabase/server";
+import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import { checkIsAdmin, logAdminActivity } from "@/lib/supabase/admin";
 import { cookies } from "next/headers";
-import { revalidatePath } from "next/cache";
 
 export async function loginAdminAction(formData: FormData) {
   const email = (formData.get("email") as string)?.trim();
@@ -13,31 +12,27 @@ export async function loginAdminAction(formData: FormData) {
     return { success: false, error: "Email and password are required." };
   }
 
-  // Local development fallback before live Supabase keys are provided
-  const isPlaceholder = !process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL.includes("placeholder");
-  if (isPlaceholder && process.env.NODE_ENV !== "production") {
-    if (email === "thirukailashdevil@gmail.com") {
-      const cookieStore = await cookies();
-      cookieStore.set("dev_admin_session", "true", {
-        httpOnly: true,
-        path: "/",
-        sameSite: "lax",
-      });
-      return { success: true };
-    } else {
-      return { success: false, error: "Please enter the authorized administrator email: thirukailashdevil@gmail.com" };
-    }
+  if (!isSupabaseConfigured()) {
+    return {
+      success: false,
+      error:
+        "Supabase backend is not configured. Replace placeholder values for NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY in .env.local and run the SQL schema migrations.",
+    };
   }
 
   try {
     const supabase = await createClient();
-    const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
+    const { data: authData, error: authError } =
+      await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
 
     if (authError || !authData.user) {
-      return { success: false, error: authError?.message || "Invalid credentials." };
+      return {
+        success: false,
+        error: authError?.message || "Invalid email or password.",
+      };
     }
 
     // Verify admin role in admin_users table
@@ -45,19 +40,37 @@ export async function loginAdminAction(formData: FormData) {
       .from("admin_users")
       .select("id, role")
       .eq("id", authData.user.id)
-      .single();
+      .maybeSingle();
 
-    if (adminCheckError || !adminRecord) {
-      // Sign out immediately if not in admin table
+    if (adminCheckError) {
       await supabase.auth.signOut();
-      return { success: false, error: "Access Denied: This account is not an authorized administrator." };
+      return {
+        success: false,
+        error: `Admin verification failed: ${adminCheckError.message}`,
+      };
     }
+
+    if (!adminRecord) {
+      await supabase.auth.signOut();
+      return {
+        success: false,
+        error:
+          "Access Denied: This account is not registered in public.admin_users.",
+      };
+    }
+
+    // Clear any legacy dev cookie if present
+    const cookieStore = await cookies();
+    cookieStore.delete("dev_admin_session");
 
     await logAdminActivity("LOGIN", "admin_users", authData.user.id, { email });
 
     return { success: true };
   } catch (error: any) {
-    return { success: false, error: error.message || "An unexpected error occurred during login." };
+    return {
+      success: false,
+      error: error?.message || "An unexpected error occurred during login.",
+    };
   }
 }
 
@@ -66,12 +79,14 @@ export async function logoutAdminAction() {
     const cookieStore = await cookies();
     cookieStore.delete("dev_admin_session");
 
-    const supabase = await createClient();
-    const { isAdmin, user } = await checkIsAdmin();
-    if (isAdmin && user) {
-      await logAdminActivity("LOGOUT", "admin_users", user.id);
+    if (isSupabaseConfigured()) {
+      const supabase = await createClient();
+      const { isAdmin, user } = await checkIsAdmin();
+      if (isAdmin && user) {
+        await logAdminActivity("LOGOUT", "admin_users", user.id);
+      }
+      await supabase.auth.signOut();
     }
-    await supabase.auth.signOut();
     return { success: true };
   } catch {
     return { success: true };
@@ -84,9 +99,17 @@ export async function requestPasswordResetAction(formData: FormData) {
     return { success: false, error: "Email is required." };
   }
 
+  if (!isSupabaseConfigured()) {
+    return {
+      success: false,
+      error: "Supabase backend is not configured.",
+    };
+  }
+
   try {
     const supabase = await createClient();
-    const adminDomain = process.env.NEXT_PUBLIC_ADMIN_URL || "https://admin.yourdomain.com";
+    const adminDomain =
+      process.env.NEXT_PUBLIC_ADMIN_URL || "https://admin.yourdomain.com";
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
       redirectTo: `${adminDomain}/login?mode=reset`,
     });
@@ -95,9 +118,14 @@ export async function requestPasswordResetAction(formData: FormData) {
       return { success: false, error: error.message };
     }
 
-    return { success: true, message: "Password reset link has been dispatched to your email." };
+    return {
+      success: true,
+      message: "Password reset link has been dispatched to your email.",
+    };
   } catch (error: any) {
-    return { success: false, error: error.message || "Failed to request password reset." };
+    return {
+      success: false,
+      error: error?.message || "Failed to request password reset.",
+    };
   }
 }
-

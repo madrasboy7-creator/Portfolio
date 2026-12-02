@@ -373,9 +373,14 @@ export async function getProfile(): Promise<Profile> {
       .limit(1)
       .maybeSingle();
 
-    if (error || !data) return DEFAULT_PROFILE;
+    if (error) {
+      console.error("getProfile error:", error.message);
+      return DEFAULT_PROFILE;
+    }
+    if (!data) return DEFAULT_PROFILE;
     return data as Profile;
-  } catch {
+  } catch (err) {
+    console.error("getProfile exception:", err);
     return DEFAULT_PROFILE;
   }
 }
@@ -385,25 +390,32 @@ export async function getProjects(options?: {
   status?: string;
   limit?: number;
   featuredOnly?: boolean;
+  includeAllStatuses?: boolean;
 }): Promise<Project[]> {
   if (!isSupabaseConfigured()) {
     let list = DEFAULT_PROJECTS;
     if (options?.featuredOnly) list = list.filter((p) => p.is_featured);
-    if (options?.category && options.category !== "All") list = list.filter((p) => p.category === options.category);
+    if (options?.category && options.category !== "All") {
+      list = list.filter((p) => p.category === options.category);
+    }
     if (options?.limit) list = list.slice(0, options.limit);
     return list;
   }
+
   try {
     const supabase = await createClient();
-    let query = supabase.from("projects").select("*").order("display_order", { ascending: true });
+    let query = supabase
+      .from("projects")
+      .select("*")
+      .order("display_order", { ascending: true });
 
     if (options?.category && options.category !== "All") {
       query = query.eq("category", options.category);
     }
-    if (options?.status) {
+    if (!options?.includeAllStatuses) {
+      query = query.eq("status", options?.status || "published");
+    } else if (options?.status) {
       query = query.eq("status", options.status);
-    } else {
-      query = query.eq("status", "published");
     }
     if (options?.featuredOnly) {
       query = query.eq("is_featured", true);
@@ -413,18 +425,14 @@ export async function getProjects(options?: {
     }
 
     const { data, error } = await query;
-    if (error || !data || data.length === 0) {
-      if (options?.featuredOnly) {
-        return DEFAULT_PROJECTS.filter((p) => p.is_featured);
-      }
-      if (options?.category && options.category !== "All") {
-        return DEFAULT_PROJECTS.filter((p) => p.category === options.category);
-      }
-      return DEFAULT_PROJECTS;
+    if (error) {
+      console.error("getProjects error:", error.message);
+      return [];
     }
-    return data as Project[];
-  } catch {
-    return DEFAULT_PROJECTS;
+    return (data || []) as Project[];
+  } catch (err) {
+    console.error("getProjects exception:", err);
+    return [];
   }
 }
 
@@ -440,13 +448,14 @@ export async function getProjectBySlug(slug: string): Promise<Project | null> {
       .eq("slug", slug)
       .maybeSingle();
 
-    if (error || !data) {
-      const fallback = DEFAULT_PROJECTS.find((p) => p.slug === slug);
-      return fallback || null;
+    if (error) {
+      console.error("getProjectBySlug error:", error.message);
+      return null;
     }
-    return data as Project;
-  } catch {
-    return DEFAULT_PROJECTS.find((p) => p.slug === slug) || null;
+    return (data as Project) || null;
+  } catch (err) {
+    console.error("getProjectBySlug exception:", err);
+    return null;
   }
 }
 
@@ -459,14 +468,21 @@ export async function getSkillCategories(): Promise<SkillCategory[]> {
       .select("*")
       .order("display_order", { ascending: true });
 
-    if (error || !data || data.length === 0) return DEFAULT_SKILL_CATEGORIES;
-    return data as SkillCategory[];
-  } catch {
-    return DEFAULT_SKILL_CATEGORIES;
+    if (error) {
+      console.error("getSkillCategories error:", error.message);
+      return [];
+    }
+    return (data || []) as SkillCategory[];
+  } catch (err) {
+    console.error("getSkillCategories exception:", err);
+    return [];
   }
 }
 
-export async function getSkills(featuredOnly = false): Promise<Skill[]> {
+export async function getSkills(
+  featuredOnly = false,
+  includeDisabled = false
+): Promise<Skill[]> {
   if (!isSupabaseConfigured()) {
     return featuredOnly ? DEFAULT_SKILLS.filter((s) => s.is_featured) : DEFAULT_SKILLS;
   }
@@ -475,83 +491,112 @@ export async function getSkills(featuredOnly = false): Promise<Skill[]> {
     let query = supabase
       .from("skills")
       .select("*, skill_categories(name)")
-      .eq("is_enabled", true)
       .order("display_order", { ascending: true });
 
+    if (!includeDisabled) {
+      query = query.eq("is_enabled", true);
+    }
     if (featuredOnly) {
       query = query.eq("is_featured", true);
     }
 
     const { data, error } = await query;
-    if (error || !data || data.length === 0) {
-      return featuredOnly ? DEFAULT_SKILLS.filter((s) => s.is_featured) : DEFAULT_SKILLS;
+    if (error) {
+      console.error("getSkills error:", error.message);
+      return [];
     }
-    return data.map((item: any) => ({
+    return (data || []).map((item: any) => ({
       ...item,
       category_name: item.skill_categories?.name || "General",
     })) as Skill[];
-  } catch {
-    return featuredOnly ? DEFAULT_SKILLS.filter((s) => s.is_featured) : DEFAULT_SKILLS;
+  } catch (err) {
+    console.error("getSkills exception:", err);
+    return [];
   }
 }
 
-export async function getExperiences(): Promise<Experience[]> {
+export async function getExperiences(includeHidden = false): Promise<Experience[]> {
   if (!isSupabaseConfigured()) return DEFAULT_EXPERIENCES;
   try {
     const supabase = await createClient();
-    const { data, error } = await supabase
+    let query = supabase
       .from("experiences")
       .select("*")
-      .eq("is_visible", true)
       .order("display_order", { ascending: true });
 
-    if (error || !data || data.length === 0) return DEFAULT_EXPERIENCES;
-    return data as Experience[];
-  } catch {
-    return DEFAULT_EXPERIENCES;
+    if (!includeHidden) {
+      query = query.eq("is_visible", true);
+    }
+
+    const { data, error } = await query;
+    if (error) {
+      console.error("getExperiences error:", error.message);
+      return [];
+    }
+    return (data || []) as Experience[];
+  } catch (err) {
+    console.error("getExperiences exception:", err);
+    return [];
   }
 }
 
-export async function getEducation(): Promise<Education[]> {
+export async function getEducation(includeHidden = false): Promise<Education[]> {
   if (!isSupabaseConfigured()) return DEFAULT_EDUCATION;
   try {
     const supabase = await createClient();
-    const { data, error } = await supabase
+    let query = supabase
       .from("education")
       .select("*")
-      .eq("is_visible", true)
       .order("display_order", { ascending: true });
 
-    if (error || !data || data.length === 0) return DEFAULT_EDUCATION;
-    return data as Education[];
-  } catch {
-    return DEFAULT_EDUCATION;
+    if (!includeHidden) {
+      query = query.eq("is_visible", true);
+    }
+
+    const { data, error } = await query;
+    if (error) {
+      console.error("getEducation error:", error.message);
+      return [];
+    }
+    return (data || []) as Education[];
+  } catch (err) {
+    console.error("getEducation exception:", err);
+    return [];
   }
 }
 
-export async function getAchievements(featuredOnly = false): Promise<Achievement[]> {
+export async function getAchievements(
+  featuredOnly = false,
+  includeHidden = false
+): Promise<Achievement[]> {
   if (!isSupabaseConfigured()) {
-    return featuredOnly ? DEFAULT_ACHIEVEMENTS.filter((a) => a.is_featured) : DEFAULT_ACHIEVEMENTS;
+    return featuredOnly
+      ? DEFAULT_ACHIEVEMENTS.filter((a) => a.is_featured)
+      : DEFAULT_ACHIEVEMENTS;
   }
   try {
     const supabase = await createClient();
     let query = supabase
       .from("achievements")
       .select("*")
-      .eq("is_visible", true)
       .order("display_order", { ascending: true });
 
+    if (!includeHidden) {
+      query = query.eq("is_visible", true);
+    }
     if (featuredOnly) {
       query = query.eq("is_featured", true);
     }
 
     const { data, error } = await query;
-    if (error || !data || data.length === 0) {
-      return featuredOnly ? DEFAULT_ACHIEVEMENTS.filter((a) => a.is_featured) : DEFAULT_ACHIEVEMENTS;
+    if (error) {
+      console.error("getAchievements error:", error.message);
+      return [];
     }
-    return data as Achievement[];
-  } catch {
-    return featuredOnly ? DEFAULT_ACHIEVEMENTS.filter((a) => a.is_featured) : DEFAULT_ACHIEVEMENTS;
+    return (data || []) as Achievement[];
+  } catch (err) {
+    console.error("getAchievements exception:", err);
+    return [];
   }
 }
 
@@ -567,27 +612,60 @@ export async function getActiveResume(): Promise<Resume> {
       .limit(1)
       .maybeSingle();
 
-    if (error || !data) return DEFAULT_RESUME;
+    if (error) {
+      console.error("getActiveResume error:", error.message);
+      return DEFAULT_RESUME;
+    }
+    if (!data) return DEFAULT_RESUME;
     return data as Resume;
-  } catch {
+  } catch (err) {
+    console.error("getActiveResume exception:", err);
     return DEFAULT_RESUME;
   }
 }
 
-export async function getSocialLinks(): Promise<SocialLink[]> {
-  if (!isSupabaseConfigured()) return DEFAULT_SOCIAL_LINKS;
+export async function getResumes(): Promise<Resume[]> {
+  if (!isSupabaseConfigured()) return [DEFAULT_RESUME];
   try {
     const supabase = await createClient();
     const { data, error } = await supabase
+      .from("resumes")
+      .select("*")
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      console.error("getResumes error:", error.message);
+      return [];
+    }
+    return (data || []) as Resume[];
+  } catch (err) {
+    console.error("getResumes exception:", err);
+    return [];
+  }
+}
+
+export async function getSocialLinks(includeHidden = false): Promise<SocialLink[]> {
+  if (!isSupabaseConfigured()) return DEFAULT_SOCIAL_LINKS;
+  try {
+    const supabase = await createClient();
+    let query = supabase
       .from("social_links")
       .select("*")
-      .eq("is_visible", true)
       .order("display_order", { ascending: true });
 
-    if (error || !data || data.length === 0) return DEFAULT_SOCIAL_LINKS;
-    return data as SocialLink[];
-  } catch {
-    return DEFAULT_SOCIAL_LINKS;
+    if (!includeHidden) {
+      query = query.eq("is_visible", true);
+    }
+
+    const { data, error } = await query;
+    if (error) {
+      console.error("getSocialLinks error:", error.message);
+      return [];
+    }
+    return (data || []) as SocialLink[];
+  } catch (err) {
+    console.error("getSocialLinks exception:", err);
+    return [];
   }
 }
 
@@ -604,7 +682,11 @@ export async function getSiteSettings(key?: string): Promise<Record<string, any>
         .eq("key", key)
         .maybeSingle();
 
-      if (error || !data) return DEFAULT_SETTINGS[key] || {};
+      if (error) {
+        console.error("getSiteSettings error:", error.message);
+        return DEFAULT_SETTINGS[key] || {};
+      }
+      if (!data) return DEFAULT_SETTINGS[key] || {};
       return data.value;
     }
 
@@ -616,9 +698,37 @@ export async function getSiteSettings(key?: string): Promise<Record<string, any>
       settingsMap[item.key] = item.value;
     });
     return settingsMap;
-  } catch {
+  } catch (err) {
+    console.error("getSiteSettings exception:", err);
     return key ? DEFAULT_SETTINGS[key] || {} : DEFAULT_SETTINGS;
   }
+}
+
+function computeProfileCompletion(
+  profile: Profile | null,
+  counts: {
+    skills: number;
+    projects: number;
+    education: number;
+    resumes: number;
+  }
+): number {
+  const checks = [
+    Boolean(profile?.full_name?.trim()),
+    Boolean(profile?.title?.trim()),
+    Boolean(profile?.bio?.trim()),
+    Boolean(profile?.short_intro?.trim()),
+    Boolean(profile?.location?.trim()),
+    Boolean(profile?.email?.trim()),
+    Boolean(profile?.brand_statement?.trim()),
+    Boolean(profile?.avatar_url),
+    counts.education > 0,
+    counts.skills > 0,
+    counts.projects > 0,
+    counts.resumes > 0,
+  ];
+  const completed = checks.filter(Boolean).length;
+  return Math.round((completed / checks.length) * 100);
 }
 
 export async function getDashboardStats(): Promise<DashboardStats> {
@@ -628,9 +738,17 @@ export async function getDashboardStats(): Promise<DashboardStats> {
       publishedProjects: DEFAULT_PROJECTS.length,
       draftProjects: 0,
       totalSkills: DEFAULT_SKILLS.length,
+      skillCategories: DEFAULT_SKILL_CATEGORIES.length,
       experienceEntries: DEFAULT_EXPERIENCES.length,
       achievements: DEFAULT_ACHIEVEMENTS.length,
+      totalMessages: 0,
       unreadMessages: 0,
+      profileCompletion: computeProfileCompletion(DEFAULT_PROFILE, {
+        skills: DEFAULT_SKILLS.length,
+        projects: DEFAULT_PROJECTS.length,
+        education: DEFAULT_EDUCATION.length,
+        resumes: 1,
+      }),
     };
   }
   try {
@@ -641,37 +759,62 @@ export async function getDashboardStats(): Promise<DashboardStats> {
       { count: publishedProjects },
       { count: draftProjects },
       { count: totalSkills },
+      { count: skillCategories },
       { count: experienceEntries },
       { count: achievements },
+      { count: totalMessages },
       { count: unreadMessages },
+      { count: educationCount },
+      { count: resumesCount },
+      { data: profileData },
     ] = await Promise.all([
       supabase.from("projects").select("*", { count: "exact", head: true }),
       supabase.from("projects").select("*", { count: "exact", head: true }).eq("status", "published"),
       supabase.from("projects").select("*", { count: "exact", head: true }).eq("status", "draft"),
       supabase.from("skills").select("*", { count: "exact", head: true }),
+      supabase.from("skill_categories").select("*", { count: "exact", head: true }),
       supabase.from("experiences").select("*", { count: "exact", head: true }),
       supabase.from("achievements").select("*", { count: "exact", head: true }),
+      supabase.from("contact_messages").select("*", { count: "exact", head: true }),
       supabase.from("contact_messages").select("*", { count: "exact", head: true }).eq("status", "unread"),
+      supabase.from("education").select("*", { count: "exact", head: true }),
+      supabase.from("resumes").select("*", { count: "exact", head: true }),
+      supabase.from("profiles").select("*").limit(1).maybeSingle(),
     ]);
 
     return {
-      totalProjects: totalProjects ?? DEFAULT_PROJECTS.length,
-      publishedProjects: publishedProjects ?? DEFAULT_PROJECTS.filter((p) => p.status === "published").length,
+      totalProjects: totalProjects ?? 0,
+      publishedProjects: publishedProjects ?? 0,
       draftProjects: draftProjects ?? 0,
-      totalSkills: totalSkills ?? DEFAULT_SKILLS.length,
-      experienceEntries: experienceEntries ?? DEFAULT_EXPERIENCES.length,
-      achievements: achievements ?? DEFAULT_ACHIEVEMENTS.length,
+      totalSkills: totalSkills ?? 0,
+      skillCategories: skillCategories ?? 0,
+      experienceEntries: experienceEntries ?? 0,
+      achievements: achievements ?? 0,
+      totalMessages: totalMessages ?? 0,
       unreadMessages: unreadMessages ?? 0,
+      profileCompletion: computeProfileCompletion(
+        (profileData as Profile | null) || null,
+        {
+          skills: totalSkills ?? 0,
+          projects: totalProjects ?? 0,
+          education: educationCount ?? 0,
+          resumes: resumesCount ?? 0,
+        }
+      ),
     };
-  } catch {
+  } catch (err) {
+    console.error("getDashboardStats exception:", err);
     return {
-      totalProjects: DEFAULT_PROJECTS.length,
-      publishedProjects: DEFAULT_PROJECTS.length,
+      totalProjects: 0,
+      publishedProjects: 0,
       draftProjects: 0,
-      totalSkills: DEFAULT_SKILLS.length,
-      experienceEntries: DEFAULT_EXPERIENCES.length,
-      achievements: DEFAULT_ACHIEVEMENTS.length,
+      totalSkills: 0,
+      skillCategories: 0,
+      experienceEntries: 0,
+      achievements: 0,
+      totalMessages: 0,
       unreadMessages: 0,
+      profileCompletion: 0,
     };
   }
 }

@@ -2,10 +2,27 @@ import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { cookies } from "next/headers";
 
 export function isSupabaseConfigured(): boolean {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim();
   if (!url || !key) return false;
-  if (url.includes("placeholder") || key.includes("placeholder")) return false;
+  if (
+    url.includes("placeholder") ||
+    url.includes("your-project") ||
+    key.includes("placeholder") ||
+    key.includes("your-supabase")
+  ) {
+    return false;
+  }
+  return url.startsWith("http://") || url.startsWith("https://");
+}
+
+function shouldUseSecureCookies(): boolean {
+  if (process.env.NODE_ENV !== "production") return false;
+  const adminUrl = process.env.NEXT_PUBLIC_ADMIN_URL || "";
+  const publicUrl = process.env.NEXT_PUBLIC_PORTFOLIO_URL || "";
+  if (adminUrl.startsWith("http://") || publicUrl.startsWith("http://")) {
+    return false;
+  }
   return true;
 }
 
@@ -14,6 +31,7 @@ export async function createClient() {
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://placeholder.supabase.co";
   const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || "placeholder-key";
+  const secure = shouldUseSecureCookies();
 
   return createServerClient(supabaseUrl, supabaseAnonKey, {
     cookies: {
@@ -26,7 +44,7 @@ export async function createClient() {
             cookieStore.set(name, value, {
               ...options,
               httpOnly: true,
-              secure: process.env.NODE_ENV === "production",
+              secure,
               sameSite: "lax",
               path: "/",
             });
@@ -39,4 +57,3 @@ export async function createClient() {
     },
   });
 }
-

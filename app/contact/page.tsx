@@ -6,13 +6,15 @@ import {
   Mail,
   MapPin,
   Clock,
-  ShieldCheck,
+  Phone,
   Github,
   Linkedin,
   Instagram,
   Facebook,
   ExternalLink,
 } from "lucide-react";
+
+export const dynamic = "force-dynamic";
 
 export default async function ContactPage() {
   const [profile, socialLinks] = await Promise.all([
@@ -86,6 +88,23 @@ export default async function ContactPage() {
                     </span>
                   </div>
                 </div>
+
+                {profile.phone && (
+                  <div className="flex items-start gap-3">
+                    <div className="w-9 h-9 rounded-xl bg-indigo-500/10 text-indigo-400 flex items-center justify-center shrink-0">
+                      <Phone className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <span className="text-xs text-muted block">Phone</span>
+                      <a
+                        href={`tel:${profile.phone}`}
+                        className="text-sm font-semibold text-foreground hover:text-primary transition-colors"
+                      >
+                        {profile.phone}
+                      </a>
+                    </div>
+                  </div>
+                )}
 
                 <div className="flex items-start gap-3">
                   <div className="w-9 h-9 rounded-xl bg-amber-500/10 text-amber-400 flex items-center justify-center shrink-0">

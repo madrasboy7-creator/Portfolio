@@ -65,10 +65,10 @@ export function AdminHeader({
           </div>
           <div className="text-left">
             <span className="text-xs font-semibold text-foreground block">
-              Thirukailash
+              Admin CMS
             </span>
             <span className="text-[10px] text-emerald-500 font-mono block">
-              Super Admin
+              Authenticated
             </span>
           </div>
         </div>

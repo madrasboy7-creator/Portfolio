@@ -6,6 +6,7 @@ export interface Profile {
   short_intro: string;
   location: string;
   email: string;
+  phone?: string | null;
   brand_statement: string;
   avatar_url: string | null;
   hero_badge: string;
@@ -27,6 +28,7 @@ export interface Skill {
   category_name?: string;
   name: string;
   icon: string | null;
+  proficiency?: number | null;
   is_featured: boolean;
   display_order: number;
   is_enabled: boolean;
@@ -170,8 +172,11 @@ export interface DashboardStats {
   publishedProjects: number;
   draftProjects: number;
   totalSkills: number;
+  skillCategories: number;
   experienceEntries: number;
   achievements: number;
+  totalMessages: number;
   unreadMessages: number;
+  profileCompletion: number;
 }
 

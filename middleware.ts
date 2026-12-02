@@ -45,12 +45,9 @@ export async function middleware(request: NextRequest) {
     normalizedHost.startsWith("admin.") ||
     (isDev && (devAppParam === "admin" || devAppHeader === "admin"));
 
-  // 3. Update Supabase Auth Session
-  const { response, user } = await updateSession(request);
-
-  // Authenticated check (Supabase user session or local dev preview session)
-  const isDevSession = isDev && request.cookies.get("dev_admin_session")?.value === "true";
-  const isAuthenticated = !!user || isDevSession;
+  // 3. Update Supabase Auth Session & verify admin_users membership
+  const { response, isAdminUser } = await updateSession(request);
+  const isAuthenticated = isAdminUser;
 
   // Security Headers
   response.headers.set("X-Frame-Options", "DENY");

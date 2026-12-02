@@ -4,6 +4,8 @@ import { ProjectsExplorer } from "@/components/public/ProjectsExplorer";
 import { getProjects } from "@/lib/db/queries";
 import { Layers } from "lucide-react";
 
+export const dynamic = "force-dynamic";
+
 export default async function ProjectsPage() {
   const projects = await getProjects();
 

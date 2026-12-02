@@ -1,13 +1,15 @@
 import React from "react";
 import Link from "next/link";
 import { PublicLayout } from "@/components/public/PublicLayout";
-import { Hero } from "@/components/public/Hero";
+import { Hero, HeroStatItem } from "@/components/public/Hero";
+import { SkillsSection } from "@/components/public/SkillsSection";
 import { ProjectCard } from "@/components/public/ProjectCard";
 import { CertificateModal } from "@/components/public/CertificateModal";
 import {
   getProfile,
   getProjects,
   getSkills,
+  getSkillCategories,
   getExperiences,
   getAchievements,
   getSocialLinks,
@@ -15,22 +17,24 @@ import {
 } from "@/lib/db/queries";
 import {
   ArrowRight,
-  Code2,
   Briefcase,
   Award,
   Layers,
-  Sparkles,
   ShieldCheck,
   CheckCircle2,
   Calendar,
   Building2,
 } from "lucide-react";
 
+export const dynamic = "force-dynamic";
+
 export default async function HomePage() {
   const [
     profile,
     featuredProjects,
-    featuredSkills,
+    allProjects,
+    allSkills,
+    skillCategories,
     experiences,
     achievements,
     socialLinks,
@@ -39,13 +43,37 @@ export default async function HomePage() {
   ] = await Promise.all([
     getProfile(),
     getProjects({ featuredOnly: true, limit: 4 }),
-    getSkills(true),
+    getProjects(),
+    getSkills(),
+    getSkillCategories(),
     getExperiences(),
     getAchievements(true),
     getSocialLinks(),
     getSiteSettings("hero"),
     getSiteSettings("sections"),
   ]);
+
+  const hasBlackBelt = achievements.some((a) =>
+    a.title.toLowerCase().includes("black belt")
+  );
+
+  const heroStats: HeroStatItem[] = [
+    {
+      value: `${allProjects.length}+`,
+      label: "Projects",
+      icon: "projects",
+    },
+    {
+      value: hasBlackBelt ? "1st Dan" : `${achievements.length}`,
+      label: hasBlackBelt ? "Black Belt" : "Achievements",
+      icon: "achievement",
+    },
+    {
+      value: `${allSkills.length}+`,
+      label: "Technologies",
+      icon: "skills",
+    },
+  ];
 
   return (
     <PublicLayout>
@@ -54,10 +82,11 @@ export default async function HomePage() {
         profile={profile}
         heroSettings={heroSettings}
         socialLinks={socialLinks}
+        stats={heroStats}
       />
 
       {/* 2. Featured Projects Section */}
-      <section className="py-20 border-t border-border/60 bg-muted-background/30">
+      <section id="featured-projects" className="py-20 border-t border-border/60 bg-muted-background/30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-12">
             <div>
@@ -90,54 +119,15 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* 3. Technical Skills Preview */}
-      <section className="py-20 border-t border-border">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-2xl mx-auto mb-14">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-500 text-xs font-semibold mb-3">
-              <Code2 className="w-3.5 h-3.5" />
-              <span>Core Stack</span>
-            </div>
-            <h2 className="text-3xl sm:text-4xl font-black tracking-tight text-foreground">
-              Technical Proficiencies
-            </h2>
-            <p className="text-muted text-sm sm:text-base mt-2">
-              A disciplined, production-tested toolkit covering full-stack web engineering, databases, and UI systems.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-            {featuredSkills.map((skill) => (
-              <div
-                key={skill.id}
-                className="group p-4 rounded-xl border border-border bg-card/60 backdrop-blur-md hover:border-primary/50 hover:bg-card transition-all hover:scale-[1.02] flex items-center gap-3"
-              >
-                <div className="w-9 h-9 rounded-lg bg-sky-500/10 text-sky-400 flex items-center justify-center font-mono font-bold text-xs shrink-0 group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
-                  <Sparkles className="w-4 h-4" />
-                </div>
-                <div className="overflow-hidden">
-                  <h4 className="text-sm font-semibold text-foreground truncate">
-                    {skill.name}
-                  </h4>
-                  <span className="text-[11px] text-muted truncate block">
-                    {skill.category_name || "Development"}
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <div className="text-center mt-10">
-            <Link
-              href="/skills"
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border border-border bg-card text-xs font-semibold text-foreground hover:bg-muted-background transition-colors"
-            >
-              <span>View Complete Skills Matrix</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-          </div>
-        </div>
-      </section>
+      {/* 3. Technical Skills Section */}
+      <div className="border-t border-border">
+        <SkillsSection
+          skills={allSkills}
+          categories={skillCategories}
+          headingAs="h2"
+          showExploreLink
+        />
+      </div>
 
       {/* 4. Experience & Leadership Highlight */}
       <section className="py-20 border-t border-border bg-muted-background/20">

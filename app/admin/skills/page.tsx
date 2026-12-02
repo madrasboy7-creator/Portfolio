@@ -1,10 +1,14 @@
 import React from "react";
 import { getSkills, getSkillCategories } from "@/lib/db/queries";
+import { requireAdminOrRedirect } from "@/lib/supabase/admin";
 import { SkillsManager } from "@/components/admin/SkillsManager";
 
+export const dynamic = "force-dynamic";
+
 export default async function AdminSkillsPage() {
+  await requireAdminOrRedirect();
   const [skills, categories] = await Promise.all([
-    getSkills(),
+    getSkills(false, true),
     getSkillCategories(),
   ]);
 
@@ -12,15 +16,14 @@ export default async function AdminSkillsPage() {
     <div className="space-y-6">
       <div className="border-b border-border pb-4">
         <h2 className="text-xl font-black text-foreground">
-          Technical Skills & Categories CMS
+          Technical Skills &amp; Categories CMS
         </h2>
         <p className="text-xs text-muted">
-          Manage engineering proficiencies across frontend, backend, languages, database, and design.
+          Manage categories, engineering competencies, icons, and optional proficiency percentages.
         </p>
       </div>
 
-      <SkillsManager initialSkills={skills} categories={categories} />
+      <SkillsManager initialSkills={skills} initialCategories={categories} />
     </div>
   );
 }
-

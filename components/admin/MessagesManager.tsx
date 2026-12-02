@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { useRouter } from "next/navigation";
 import { ContactMessage } from "@/lib/db/types";
 import {
   updateMessageStatusAction,
@@ -8,22 +9,33 @@ import {
 } from "@/lib/actions/messages";
 import {
   Mail,
-  MailOpen,
   Reply,
   Archive,
   Trash2,
   Search,
-  Calendar,
   X,
   Eye,
   CheckCircle2,
+  AlertCircle,
 } from "lucide-react";
 
-export function MessagesManager({ initialMessages }: { initialMessages: ContactMessage[] }) {
+export function MessagesManager({
+  initialMessages,
+}: {
+  initialMessages: ContactMessage[];
+}) {
+  const router = useRouter();
   const [messages, setMessages] = useState<ContactMessage[]>(initialMessages);
   const [filterStatus, setFilterStatus] = useState<string>("all");
   const [search, setSearch] = useState("");
-  const [activeMessage, setActiveMessage] = useState<ContactMessage | null>(null);
+  const [activeMessage, setActiveMessage] = useState<ContactMessage | null>(
+    null
+  );
+  const [loading, setLoading] = useState(false);
+  const [feedback, setFeedback] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
 
   const filtered = messages.filter((msg) => {
     const matchStatus = filterStatus === "all" || msg.status === filterStatus;
@@ -35,29 +47,81 @@ export function MessagesManager({ initialMessages }: { initialMessages: ContactM
     return matchStatus && matchQuery;
   });
 
-  async function handleStatusChange(id: string, newStatus: "unread" | "read" | "replied" | "archived") {
-    const res = await updateMessageStatusAction(id, newStatus);
-    if (res.success) {
-      setMessages((prev) =>
-        prev.map((m) => (m.id === id ? { ...m, status: newStatus } : m))
-      );
-      if (activeMessage && activeMessage.id === id) {
-        setActiveMessage({ ...activeMessage, status: newStatus });
+  async function handleStatusChange(
+    id: string,
+    newStatus: "unread" | "read" | "replied" | "archived"
+  ) {
+    if (loading) return;
+    setLoading(true);
+    setFeedback(null);
+    try {
+      const res = await updateMessageStatusAction(id, newStatus);
+      if (res.success) {
+        setMessages((prev) =>
+          prev.map((m) => (m.id === id ? { ...m, status: newStatus } : m))
+        );
+        if (activeMessage && activeMessage.id === id) {
+          setActiveMessage({ ...activeMessage, status: newStatus });
+        }
+        setFeedback({
+          type: "success",
+          text: `Message status updated to "${newStatus}".`,
+        });
+        router.refresh();
+      } else {
+        setFeedback({
+          type: "error",
+          text: res.error || "Failed to update message status.",
+        });
       }
+    } finally {
+      setLoading(false);
     }
   }
 
   async function handleDelete(id: string) {
+    if (loading) return;
     if (!confirm("Permanently delete this message?")) return;
-    const res = await deleteMessageAction(id);
-    if (res.success) {
-      setMessages((prev) => prev.filter((m) => m.id !== id));
-      if (activeMessage?.id === id) setActiveMessage(null);
+
+    setLoading(true);
+    setFeedback(null);
+    try {
+      const res = await deleteMessageAction(id);
+      if (res.success) {
+        setMessages((prev) => prev.filter((m) => m.id !== id));
+        if (activeMessage?.id === id) setActiveMessage(null);
+        setFeedback({ type: "success", text: "Message deleted." });
+        router.refresh();
+      } else {
+        setFeedback({
+          type: "error",
+          text: res.error || "Failed to delete message.",
+        });
+      }
+    } finally {
+      setLoading(false);
     }
   }
 
   return (
     <div className="space-y-6">
+      {feedback && (
+        <div
+          className={`p-4 rounded-xl text-xs flex items-center gap-2.5 ${
+            feedback.type === "success"
+              ? "bg-emerald-500/10 border border-emerald-500/30 text-emerald-500 dark:text-emerald-400"
+              : "bg-rose-500/10 border border-rose-500/30 text-rose-500 dark:text-rose-400"
+          }`}
+        >
+          {feedback.type === "success" ? (
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+          ) : (
+            <AlertCircle className="w-4 h-4 shrink-0" />
+          )}
+          <span>{feedback.text}</span>
+        </div>
+      )}
+
       {/* Search and Filters */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-4 rounded-2xl border border-border bg-card/60 backdrop-blur-md">
         <div className="flex items-center gap-1.5 overflow-x-auto w-full sm:w-auto pb-2 sm:pb-0">
@@ -71,7 +135,11 @@ export function MessagesManager({ initialMessages }: { initialMessages: ContactM
                   : "text-muted hover:text-foreground hover:bg-muted-background"
               }`}
             >
-              {st} ({st === "all" ? messages.length : messages.filter((m) => m.status === st).length})
+              {st} (
+              {st === "all"
+                ? messages.length
+                : messages.filter((m) => m.status === st).length}
+              )
             </button>
           ))}
         </div>
@@ -102,7 +170,8 @@ export function MessagesManager({ initialMessages }: { initialMessages: ContactM
                 <div
                   onClick={() => {
                     setActiveMessage(msg);
-                    if (msg.status === "unread") handleStatusChange(msg.id, "read");
+                    if (msg.status === "unread")
+                      handleStatusChange(msg.id, "read");
                   }}
                   className="space-y-1 cursor-pointer flex-1 min-w-0"
                 >
@@ -110,9 +179,9 @@ export function MessagesManager({ initialMessages }: { initialMessages: ContactM
                     <span
                       className={`px-2 py-0.5 text-[10px] font-semibold rounded-full uppercase border ${
                         msg.status === "unread"
-                          ? "bg-rose-500/10 text-rose-400 border-rose-500/30"
+                          ? "bg-rose-500/10 text-rose-500 border-rose-500/30"
                           : msg.status === "replied"
-                          ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/30"
+                          ? "bg-emerald-500/10 text-emerald-500 border-emerald-500/30"
                           : "bg-muted-background text-muted border-border"
                       }`}
                     >
@@ -142,9 +211,11 @@ export function MessagesManager({ initialMessages }: { initialMessages: ContactM
                   <button
                     onClick={() => {
                       setActiveMessage(msg);
-                      if (msg.status === "unread") handleStatusChange(msg.id, "read");
+                      if (msg.status === "unread")
+                        handleStatusChange(msg.id, "read");
                     }}
-                    className="p-1.5 rounded-lg border border-border text-muted hover:text-primary"
+                    disabled={loading}
+                    className="p-1.5 rounded-lg border border-border text-muted hover:text-primary disabled:opacity-50"
                     title="View Message"
                   >
                     <Eye className="w-3.5 h-3.5" />
@@ -152,7 +223,8 @@ export function MessagesManager({ initialMessages }: { initialMessages: ContactM
 
                   <button
                     onClick={() => handleStatusChange(msg.id, "replied")}
-                    className="p-1.5 rounded-lg border border-border text-muted hover:text-emerald-400"
+                    disabled={loading}
+                    className="p-1.5 rounded-lg border border-border text-muted hover:text-emerald-500 disabled:opacity-50"
                     title="Mark as Replied"
                   >
                     <Reply className="w-3.5 h-3.5" />
@@ -160,7 +232,8 @@ export function MessagesManager({ initialMessages }: { initialMessages: ContactM
 
                   <button
                     onClick={() => handleStatusChange(msg.id, "archived")}
-                    className="p-1.5 rounded-lg border border-border text-muted hover:text-foreground"
+                    disabled={loading}
+                    className="p-1.5 rounded-lg border border-border text-muted hover:text-foreground disabled:opacity-50"
                     title="Archive Message"
                   >
                     <Archive className="w-3.5 h-3.5" />
@@ -168,7 +241,8 @@ export function MessagesManager({ initialMessages }: { initialMessages: ContactM
 
                   <button
                     onClick={() => handleDelete(msg.id)}
-                    className="p-1.5 rounded-lg border border-border text-muted hover:text-rose-500"
+                    disabled={loading}
+                    className="p-1.5 rounded-lg border border-border text-muted hover:text-rose-500 disabled:opacity-50"
                     title="Delete Message"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
@@ -202,7 +276,8 @@ export function MessagesManager({ initialMessages }: { initialMessages: ContactM
                   Status: {activeMessage.status}
                 </span>
                 <span className="text-xs font-mono text-muted">
-                  Received: {new Date(activeMessage.created_at).toLocaleString()}
+                  Received:{" "}
+                  {new Date(activeMessage.created_at).toLocaleString()}
                 </span>
               </div>
 
@@ -211,41 +286,58 @@ export function MessagesManager({ initialMessages }: { initialMessages: ContactM
               </h2>
 
               <div className="text-xs text-muted flex flex-wrap gap-4 pt-1 font-mono">
-                <span>From: <strong>{activeMessage.full_name}</strong></span>
-                <span>Email: <a href={`mailto:${activeMessage.email}`} className="text-primary hover:underline">{activeMessage.email}</a></span>
+                <span>
+                  From: <strong>{activeMessage.full_name}</strong>
+                </span>
+                <span>
+                  Email:{" "}
+                  <a
+                    href={`mailto:${activeMessage.email}`}
+                    className="text-primary hover:underline"
+                  >
+                    {activeMessage.email}
+                  </a>
+                </span>
               </div>
             </div>
 
-            {/* Message Body */}
             <div className="p-4 rounded-2xl bg-muted-background/40 border border-border text-sm text-foreground/90 whitespace-pre-wrap leading-relaxed">
               {activeMessage.message}
             </div>
 
-            {/* Actions */}
             <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
               <div className="flex items-center gap-2">
                 <button
-                  onClick={() => handleStatusChange(activeMessage.id, "replied")}
-                  className="px-3 py-1.5 rounded-xl border border-border text-xs font-semibold text-emerald-400 hover:bg-emerald-500/10"
+                  onClick={() =>
+                    handleStatusChange(activeMessage.id, "replied")
+                  }
+                  disabled={loading}
+                  className="px-3 py-1.5 rounded-xl border border-border text-xs font-semibold text-emerald-500 hover:bg-emerald-500/10 disabled:opacity-50"
                 >
                   Mark Replied
                 </button>
                 <button
-                  onClick={() => handleStatusChange(activeMessage.id, "archived")}
-                  className="px-3 py-1.5 rounded-xl border border-border text-xs font-semibold text-muted hover:text-foreground"
+                  onClick={() =>
+                    handleStatusChange(activeMessage.id, "archived")
+                  }
+                  disabled={loading}
+                  className="px-3 py-1.5 rounded-xl border border-border text-xs font-semibold text-muted hover:text-foreground disabled:opacity-50"
                 >
                   Archive
                 </button>
                 <button
                   onClick={() => handleDelete(activeMessage.id)}
-                  className="px-3 py-1.5 rounded-xl border border-border text-xs font-semibold text-rose-500 hover:bg-rose-500/10"
+                  disabled={loading}
+                  className="px-3 py-1.5 rounded-xl border border-border text-xs font-semibold text-rose-500 hover:bg-rose-500/10 disabled:opacity-50"
                 >
                   Delete
                 </button>
               </div>
 
               <a
-                href={`mailto:${activeMessage.email}?subject=Re: ${encodeURIComponent(activeMessage.subject)}`}
+                href={`mailto:${activeMessage.email}?subject=Re: ${encodeURIComponent(
+                  activeMessage.subject
+                )}`}
                 className="px-5 py-2 rounded-xl bg-primary text-primary-foreground font-semibold text-xs hover:bg-primary-hover shadow-sm"
               >
                 Reply via Email Client
@@ -257,4 +349,3 @@ export function MessagesManager({ initialMessages }: { initialMessages: ContactM
     </div>
   );
 }
-

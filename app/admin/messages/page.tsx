@@ -1,9 +1,13 @@
 import React from "react";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
+import { requireAdminOrRedirect } from "@/lib/supabase/admin";
 import { ContactMessage } from "@/lib/db/types";
 import { MessagesManager } from "@/components/admin/MessagesManager";
 
+export const dynamic = "force-dynamic";
+
 export default async function AdminMessagesPage() {
+  await requireAdminOrRedirect();
   let messages: ContactMessage[] = [];
 
   if (isSupabaseConfigured()) {
@@ -26,7 +30,7 @@ export default async function AdminMessagesPage() {
     <div className="space-y-6">
       <div className="border-b border-border pb-4">
         <h2 className="text-xl font-black text-foreground">
-          Contact Form Inquiries & Messages
+          Contact Form Inquiries &amp; Messages
         </h2>
         <p className="text-xs text-muted">
           Review incoming visitor requests, manage reply states, archive correspondence, and filter submissions.
@@ -37,4 +41,3 @@ export default async function AdminMessagesPage() {
     </div>
   );
 }
-

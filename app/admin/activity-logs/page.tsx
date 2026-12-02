@@ -1,9 +1,13 @@
 import React from "react";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
+import { requireAdminOrRedirect } from "@/lib/supabase/admin";
 import { AdminActivityLog } from "@/lib/db/types";
-import { History, Shield, Calendar } from "lucide-react";
+import { History } from "lucide-react";
+
+export const dynamic = "force-dynamic";
 
 export default async function AdminActivityLogsPage() {
+  await requireAdminOrRedirect();
   let logs: AdminActivityLog[] = [];
 
   if (isSupabaseConfigured()) {
@@ -80,4 +84,3 @@ export default async function AdminActivityLogsPage() {
     </div>
   );
 }
-

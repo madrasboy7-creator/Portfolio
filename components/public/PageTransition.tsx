@@ -86,13 +86,42 @@ export function PageTransition({ children }: { children: React.ReactNode }) {
     }
   };
 
-  // Trigger directional entrance whenever pathname changes
+  // Trigger directional entrance & initialize .magnetic elements whenever pathname changes
   useEffect(() => {
     if (safetyTimerRef.current) {
       clearTimeout(safetyTimerRef.current);
       safetyTimerRef.current = null;
     }
     applyEnterTransition();
+
+    if (prefersReducedMotion()) return;
+
+    const cleanups: Array<() => void> = [];
+    document.querySelectorAll<HTMLElement>(".magnetic").forEach((el) => {
+      const onMove = (e: MouseEvent) => {
+        const rect = el.getBoundingClientRect();
+        const deltaX = (e.clientX - rect.left - rect.width / 2) * 0.25;
+        const deltaY = (e.clientY - rect.top - rect.height / 2) * 0.25;
+        el.style.transform = `translate(${deltaX}px, ${deltaY}px)`;
+      };
+      const onLeave = () => {
+        el.style.transform = "translate(0px, 0px)";
+        el.style.transition = "transform 0.4s ease";
+        setTimeout(() => {
+          el.style.transition = "";
+        }, 400);
+      };
+      el.addEventListener("mousemove", onMove);
+      el.addEventListener("mouseleave", onLeave);
+      cleanups.push(() => {
+        el.removeEventListener("mousemove", onMove);
+        el.removeEventListener("mouseleave", onLeave);
+      });
+    });
+
+    return () => {
+      cleanups.forEach((fn) => fn());
+    };
   }, [pathname]);
 
   // Intercept same-origin clicks & handle browser Back/Forward cache (pageshow)

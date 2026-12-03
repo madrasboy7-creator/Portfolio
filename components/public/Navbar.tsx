@@ -50,8 +50,11 @@ export function Navbar() {
           {/* Brand Logo */}
           <RTLogo href="/" />
 
-          {/* Desktop Navigation with Smooth Active Tab Pill Transition */}
-          <nav className="hidden lg:flex items-center gap-1 bg-card/70 backdrop-blur-md px-2.5 py-1.5 rounded-full border border-border shadow-sm">
+          {/* Desktop Navigation with Active Underline Glow & Hover Lift */}
+          <nav
+            aria-label="Primary Navigation"
+            className="nav-links hidden lg:flex items-center gap-1 bg-card/75 backdrop-blur-md px-2.5 py-1.5 rounded-full border border-border shadow-sm"
+          >
             {NAV_ITEMS.map((item) => {
               const isActive =
                 item.href === "/"
@@ -63,24 +66,9 @@ export function Navbar() {
                   key={item.name}
                   href={item.href}
                   prefetch={true}
-                  className={`relative px-3.5 py-1.5 text-xs rounded-full transition-colors duration-200 ${
-                    isActive
-                      ? "text-primary-foreground font-semibold"
-                      : "text-muted font-medium hover:text-foreground"
-                  }`}
+                  className={`text-xs ${isActive ? "active" : ""}`}
                 >
-                  {isActive && (
-                    <motion.span
-                      layoutId="navbar-active-tab"
-                      transition={{
-                        type: "spring",
-                        stiffness: 380,
-                        damping: 32,
-                      }}
-                      className="absolute inset-0 rounded-full bg-primary shadow-sm"
-                    />
-                  )}
-                  <span className="relative z-10">{item.name}</span>
+                  {item.name}
                 </Link>
               );
             })}
@@ -92,7 +80,7 @@ export function Navbar() {
 
             <Link
               href="/contact"
-              className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-xl bg-primary text-primary-foreground hover:bg-primary-hover shadow-sm transition-all hover:scale-[1.02] active:scale-[0.98]"
+              className="magnetic hidden sm:inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-xl bg-primary text-primary-foreground hover:bg-primary-hover shadow-sm transition-all hover:scale-[1.02] active:scale-[0.98]"
             >
               <span>Get in Touch</span>
               <ArrowUpRight className="w-3.5 h-3.5" />
@@ -152,6 +140,7 @@ export function Navbar() {
               <div className="pt-4 border-t border-border mt-2">
                 <Link
                   href="/contact"
+                  onClick={() => setMobileMenuOpen(false)}
                   className="w-full py-3 flex items-center justify-center gap-2 text-sm font-semibold rounded-xl bg-primary text-primary-foreground hover:bg-primary-hover"
                 >
                   <span>Get in Touch</span>

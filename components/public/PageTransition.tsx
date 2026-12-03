@@ -3,7 +3,7 @@
 import React, { useEffect, useRef } from "react";
 import { usePathname, useRouter } from "next/navigation";
 
-const PORTFOLIO_TAB_ORDER: Record<string, number> = {
+const FALLBACK_TAB_ORDER: Record<string, number> = {
   "/": 0,
   "/about": 1,
   "/projects": 2,
@@ -16,12 +16,28 @@ const PORTFOLIO_TAB_ORDER: Record<string, number> = {
 
 const NAV_DIR_KEY = "portfolio_nav_dir";
 
-function getTabIndex(pathname: string): number {
-  if (!pathname || pathname === "/") return 0;
-  const baseSegment = "/" + pathname.split("/").filter(Boolean)[0].toLowerCase();
-  return Object.prototype.hasOwnProperty.call(PORTFOLIO_TAB_ORDER, baseSegment)
-    ? PORTFOLIO_TAB_ORDER[baseSegment]
-    : -1;
+function normalizeBaseRoute(urlOrPath: string): string {
+  try {
+    const u = new URL(urlOrPath, window.location.href);
+    const segments = u.pathname.split("/").filter(Boolean);
+    return segments.length === 0 ? "/" : "/" + segments[0].toLowerCase();
+  } catch {
+    return "/";
+  }
+}
+
+function getNavTabOrder(): Record<string, number> {
+  if (typeof document === "undefined") return FALLBACK_TAB_ORDER;
+  const links = Array.from(
+    document.querySelectorAll<HTMLAnchorElement>("#navLinks a[href]")
+  );
+  if (links.length === 0) return FALLBACK_TAB_ORDER;
+
+  const order: Record<string, number> = {};
+  links.forEach((a, idx) => {
+    order[normalizeBaseRoute(a.href)] = idx;
+  });
+  return order;
 }
 
 function getDirectionalEnterClass(dir: string): string {
@@ -55,6 +71,7 @@ export function PageTransition({ children }: { children: React.ReactNode }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const navTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const safetyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isTransitioningRef = useRef(false);
 
   const applyEnterTransition = () => {
     const bar = getOrCreateOverlay("pageTransitionBar", "page-transition-bar");
@@ -69,6 +86,7 @@ export function PageTransition({ children }: { children: React.ReactNode }) {
 
     if (bar) bar.classList.remove("active");
     if (veil) veil.classList.remove("active");
+    isTransitioningRef.current = false;
     if (!target) return;
 
     target.classList.remove(
@@ -86,47 +104,82 @@ export function PageTransition({ children }: { children: React.ReactNode }) {
     }
   };
 
-  // Trigger directional entrance & initialize .magnetic elements whenever pathname changes
+  // Trigger directional entrance, magnetic physics, & scroll reveals on route change
   useEffect(() => {
     if (safetyTimerRef.current) {
       clearTimeout(safetyTimerRef.current);
       safetyTimerRef.current = null;
     }
+
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+    }
+
     applyEnterTransition();
 
-    if (prefersReducedMotion()) return;
+    const reduced = prefersReducedMotion();
 
-    const cleanups: Array<() => void> = [];
-    document.querySelectorAll<HTMLElement>(".magnetic").forEach((el) => {
-      const onMove = (e: MouseEvent) => {
-        const rect = el.getBoundingClientRect();
-        const deltaX = (e.clientX - rect.left - rect.width / 2) * 0.25;
-        const deltaY = (e.clientY - rect.top - rect.height / 2) * 0.25;
-        el.style.transform = `translate(${deltaX}px, ${deltaY}px)`;
-      };
-      const onLeave = () => {
-        el.style.transform = "translate(0px, 0px)";
-        el.style.transition = "transform 0.4s ease";
-        setTimeout(() => {
-          el.style.transition = "";
-        }, 400);
-      };
-      el.addEventListener("mousemove", onMove);
-      el.addEventListener("mouseleave", onLeave);
-      cleanups.push(() => {
-        el.removeEventListener("mousemove", onMove);
-        el.removeEventListener("mouseleave", onLeave);
+    // 1. Scroll-triggered reveals (.reveal-up and .stagger-grid)
+    const revealEls = Array.from(
+      document.querySelectorAll<HTMLElement>(".reveal-up, .stagger-grid")
+    );
+    let observer: IntersectionObserver | null = null;
+
+    if (reduced || typeof IntersectionObserver === "undefined") {
+      revealEls.forEach((el) => el.classList.add("is-revealed"));
+    } else if (revealEls.length > 0) {
+      observer = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (!entry.isIntersecting) return;
+            const el = entry.target as HTMLElement;
+            if (el.classList.contains("stagger-grid")) {
+              Array.from(el.children).forEach((child, idx) => {
+                (child as HTMLElement).style.transitionDelay = `${idx * 90}ms`;
+              });
+            }
+            el.classList.add("is-revealed");
+            observer?.unobserve(el);
+          });
+        },
+        { threshold: 0.12, rootMargin: "0px 0px -8% 0px" }
+      );
+      revealEls.forEach((el) => {
+        el.classList.remove("is-revealed");
+        observer!.observe(el);
       });
-    });
+    }
+
+    // 2. Magnetic hover physics (.magnetic)
+    if (!reduced) {
+      document.querySelectorAll<HTMLElement>(".magnetic").forEach((el) => {
+        if (el.dataset.magneticBound === "1") return;
+        el.dataset.magneticBound = "1";
+        el.addEventListener("mousemove", (e: MouseEvent) => {
+          const rect = el.getBoundingClientRect();
+          const deltaX = (e.clientX - rect.left - rect.width / 2) * 0.25;
+          const deltaY = (e.clientY - rect.top - rect.height / 2) * 0.25;
+          el.style.transform = `translate(${deltaX}px, ${deltaY}px)`;
+        });
+        el.addEventListener("mouseleave", () => {
+          el.style.transform = "translate(0px, 0px)";
+          el.style.transition = "transform 0.4s ease";
+          setTimeout(() => {
+            el.style.transition = "";
+          }, 400);
+        });
+      });
+    }
 
     return () => {
-      cleanups.forEach((fn) => fn());
+      observer?.disconnect();
     };
   }, [pathname]);
 
   // Intercept same-origin clicks & handle browser Back/Forward cache (pageshow)
   useEffect(() => {
     const handleClick = (e: MouseEvent) => {
+      if (isTransitioningRef.current) return;
       const targetEl = e.target as HTMLElement | null;
       const link = targetEl?.closest("a[href]") as HTMLAnchorElement | null;
       if (!link) return;
@@ -163,6 +216,8 @@ export function PageTransition({ children }: { children: React.ReactNode }) {
         e.preventDefault();
         e.stopPropagation();
 
+        isTransitioningRef.current = true;
+
         if (navTimerRef.current) {
           clearTimeout(navTimerRef.current);
           navTimerRef.current = null;
@@ -172,8 +227,9 @@ export function PageTransition({ children }: { children: React.ReactNode }) {
           safetyTimerRef.current = null;
         }
 
-        const curIdx = getTabIndex(window.location.pathname);
-        const nextIdx = getTabIndex(destUrl.pathname);
+        const tabOrder = getNavTabOrder();
+        const curIdx = tabOrder[normalizeBaseRoute(window.location.href)] ?? -1;
+        const nextIdx = tabOrder[normalizeBaseRoute(destUrl.href)] ?? -1;
         let dir = "";
         if (curIdx !== -1 && nextIdx !== -1 && curIdx !== nextIdx) {
           dir = nextIdx > curIdx ? "forward" : "back";
@@ -183,6 +239,9 @@ export function PageTransition({ children }: { children: React.ReactNode }) {
           if (dir) sessionStorage.setItem(NAV_DIR_KEY, dir);
           else sessionStorage.removeItem(NAV_DIR_KEY);
         } catch {}
+
+        const nextTarget = destUrl.pathname + destUrl.search + destUrl.hash;
+        router.prefetch(nextTarget);
 
         const bar = getOrCreateOverlay("pageTransitionBar", "page-transition-bar");
         const veil = getOrCreateOverlay("pageTransitionVeil", "page-transition-veil");
@@ -206,10 +265,8 @@ export function PageTransition({ children }: { children: React.ReactNode }) {
           container.classList.add(exitClass);
         }
 
-        const nextTarget = destUrl.pathname + destUrl.search + destUrl.hash;
         navTimerRef.current = setTimeout(() => {
           router.push(nextTarget);
-          // Safety reset if navigation is cancelled or doesn't swap pathname
           safetyTimerRef.current = setTimeout(() => {
             applyEnterTransition();
           }, 1500);

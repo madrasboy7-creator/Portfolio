@@ -66,7 +66,9 @@ export function Hero({ profile, heroSettings, socialLinks = [], stats = [] }: He
               </p>
 
               <h1 className="hero-heading text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.08] bg-gradient-to-r from-[#1d4ed8] via-[#2563eb] to-[#0ea5e9] bg-clip-text text-transparent">
-                {title}
+                <span className="line-wrap">
+                  <span className="line-inner">{title}</span>
+                </span>
               </h1>
 
               <p className="text-base sm:text-xl font-bold text-[#0f2347] dark:text-slate-100 pt-1">

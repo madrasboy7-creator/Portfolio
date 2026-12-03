@@ -26,9 +26,10 @@ export function Navbar() {
 
   useEffect(() => {
     const handleScroll = () => {
-      setScrolled(window.scrollY > 20);
+      setScrolled(window.scrollY > 40);
     };
-    window.addEventListener("scroll", handleScroll);
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    handleScroll();
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
@@ -39,10 +40,10 @@ export function Navbar() {
 
   return (
     <header
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
+      className={`navbar fixed top-0 left-0 right-0 z-50 backdrop-blur-xl border-b transition-all duration-300 ${
         scrolled
-          ? "bg-background/85 backdrop-blur-xl border-b border-border shadow-sm py-3"
-          : "bg-transparent py-5"
+          ? "scrolled bg-white/98 dark:bg-background/95 border-blue-100 dark:border-border shadow-[0_4px_20px_-6px_rgba(37,99,235,0.12)] py-3"
+          : "bg-white/90 dark:bg-background/85 border-blue-100/70 dark:border-border/60 py-4"
       }`}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -52,6 +53,7 @@ export function Navbar() {
 
           {/* Desktop Navigation with Active Underline Glow & Hover Lift */}
           <nav
+            id="navLinks"
             aria-label="Primary Navigation"
             className="nav-links hidden lg:flex items-center gap-1 bg-card/75 backdrop-blur-md px-2.5 py-1.5 rounded-full border border-border shadow-sm"
           >

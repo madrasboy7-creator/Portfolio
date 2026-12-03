@@ -224,17 +224,66 @@ html.intro-done #loadingScreen {
   transform: scaleX(1);
 }
 
-/* Hero subtle entrance & ambient float */
+/* Hero subtle entrance, split-line mask & ambient float */
+.hero-heading .line-wrap {
+  overflow: hidden;
+  display: block;
+}
+
+.hero-heading .line-inner {
+  display: block;
+  transform: translateY(110%);
+  animation: heroLineReveal 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.12s forwards;
+}
+
+@keyframes heroLineReveal {
+  0%   { transform: translateY(110%); }
+  100% { transform: translateY(0); }
+}
+
 .hero-entrance-item {
   animation: heroItemFadeUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+.hero-subtext {
+  animation: heroItemFadeUp 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.24s both;
+}
+
+.hero-actions {
+  animation: heroItemFadeUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.34s both;
+}
+
 .hero-visual-entrance {
-  animation: heroVisualScale 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
+  animation: heroVisualScale 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.18s both;
 }
 
 .floating-card {
   animation: ambientFloat 4s ease-in-out infinite;
+}
+
+/* Scroll-triggered reveal animations (.reveal-up & .stagger-grid) */
+.reveal-up {
+  opacity: 0;
+  transform: translateY(28px);
+  transition: opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+              transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.reveal-up.is-revealed {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.stagger-grid > * {
+  opacity: 0;
+  transform: translateY(24px) scale(0.975);
+  transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+              transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.stagger-grid.is-revealed > * {
+  opacity: 1;
+  transform: translateY(0) scale(1);
 }
 
 @keyframes heroItemFadeUp {
@@ -301,17 +350,17 @@ html.intro-done #loadingScreen {
 .page-transition-veil {
   position: fixed;
   inset: 0;
-  background: linear-gradient(180deg, rgba(239, 246, 255, 0.65) 0%, rgba(255, 255, 255, 0.72) 100%);
+  background: linear-gradient(180deg, rgba(239, 246, 255, 0.55) 0%, rgba(255, 255, 255, 0.65) 100%);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
   z-index: 99990;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .dark .page-transition-veil {
-  background: linear-gradient(180deg, rgba(9, 13, 22, 0.65) 0%, rgba(15, 23, 42, 0.72) 100%);
+  background: linear-gradient(180deg, rgba(9, 13, 22, 0.55) 0%, rgba(15, 23, 42, 0.68) 100%);
 }
 
 .page-transition-veil.active {
@@ -336,12 +385,12 @@ html.intro-done #loadingScreen {
 }
 
 @keyframes pageEnterForward {
-  0%   { opacity: 0; transform: translateX(24px); }
+  0%   { opacity: 0; transform: translateX(28px); }
   100% { opacity: 1; transform: translateX(0); }
 }
 
 @keyframes pageEnterBack {
-  0%   { opacity: 0; transform: translateX(-24px); }
+  0%   { opacity: 0; transform: translateX(-28px); }
   100% { opacity: 1; transform: translateX(0); }
 }
 
@@ -358,11 +407,11 @@ html.intro-done #loadingScreen {
 }
 
 .page-smooth-exit-forward {
-  transform: translateX(-24px) scale(0.992) !important;
+  transform: translateX(-28px) scale(0.992) !important;
 }
 
 .page-smooth-exit-back {
-  transform: translateX(24px) scale(0.992) !important;
+  transform: translateX(28px) scale(0.992) !important;
 }
 
 /* ==========================================
@@ -435,8 +484,14 @@ html.intro-done #loadingScreen {
   .admin-panel-active,
   .admin-panel-leaving,
   .hero-entrance-item,
+  .hero-subtext,
+  .hero-actions,
+  .hero-heading .line-inner,
   .hero-visual-entrance,
-  .floating-card {
+  .floating-card,
+  .reveal-up,
+  .stagger-grid > * {
+    opacity: 1 !important;
     animation: none !important;
     transition: none !important;
     transform: none !important;

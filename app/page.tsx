@@ -87,7 +87,7 @@ export default async function HomePage() {
       {/* 2. Featured Projects Section */}
       <section id="featured-projects" className="py-20 border-t border-border/60 bg-muted-background/30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="mb-12">
+          <div className="mb-12 reveal-up">
             <div>
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-500/10 text-sky-500 text-xs font-semibold mb-3">
                 <Layers className="w-3.5 h-3.5" />
@@ -102,7 +102,7 @@ export default async function HomePage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-8">
+          <div className="stagger-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-8">
             {featuredProjects.map((project) => (
               <ProjectCard key={project.id} project={project} />
             ))}
@@ -111,7 +111,7 @@ export default async function HomePage() {
       </section>
 
       {/* 3. Technical Skills Section */}
-      <div className="border-t border-border">
+      <div className="border-t border-border reveal-up">
         <SkillsSection
           skills={allSkills}
           categories={skillCategories}
@@ -122,7 +122,7 @@ export default async function HomePage() {
       {/* 4. Experience & Leadership Highlight */}
       <section className="py-20 border-t border-border bg-muted-background/20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="mb-12">
+          <div className="mb-12 reveal-up">
             <div>
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-500/10 text-sky-500 text-xs font-semibold mb-3">
                 <Briefcase className="w-3.5 h-3.5" />
@@ -137,7 +137,7 @@ export default async function HomePage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="stagger-grid grid grid-cols-1 md:grid-cols-2 gap-6">
             {experiences.map((exp) => (
               <div
                 key={exp.id}
@@ -185,7 +185,7 @@ export default async function HomePage() {
       {/* 5. Discipline & Achievements Highlight */}
       <section className="py-20 border-t border-border">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="mb-12">
+          <div className="mb-12 reveal-up">
             <div>
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 text-amber-500 text-xs font-semibold mb-3">
                 <Award className="w-3.5 h-3.5" />
@@ -200,7 +200,7 @@ export default async function HomePage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="stagger-grid grid grid-cols-1 md:grid-cols-2 gap-6">
             {achievements.map((ach) => (
               <CertificateModal key={ach.id} achievement={ach} />
             ))}
@@ -209,7 +209,7 @@ export default async function HomePage() {
       </section>
 
       {/* 6. Call to Action Banner */}
-      <section className="py-16 border-t border-border">
+      <section className="py-16 border-t border-border reveal-up">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="relative rounded-3xl border border-sky-500/30 bg-gradient-to-r from-sky-950/40 via-slate-900 to-emerald-950/40 p-8 sm:p-12 text-center space-y-6 overflow-hidden shadow-2xl">
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-sky-500/20 text-sky-400 text-xs font-semibold border border-sky-500/30">

@@ -8,7 +8,8 @@ import { Profile } from "@/lib/db/types";
 
 export async function updateProfileAction(
   profileData: Partial<Profile>,
-  previousAvatarUrl?: string | null
+  previousAvatarUrl?: string | null,
+  previousAboutAvatarUrl?: string | null
 ) {
   if (!isSupabaseConfigured()) {
     return { success: false, error: "Database backend is not configured." };
@@ -45,10 +46,13 @@ export async function updateProfileAction(
       updated_at: new Date().toISOString(),
     };
 
-    const payloadWithPhone =
-      profileData.phone !== undefined
-        ? { ...basePayload, phone: profileData.phone?.trim() || null }
-        : basePayload;
+    const fullPayload: Record<string, any> = { ...basePayload };
+    if (profileData.phone !== undefined) {
+      fullPayload.phone = profileData.phone?.trim() || null;
+    }
+    if (profileData.about_avatar_url !== undefined) {
+      fullPayload.about_avatar_url = profileData.about_avatar_url || null;
+    }
 
     const { data: existing, error: fetchError } = await supabase
       .from("profiles")
@@ -72,27 +76,40 @@ export async function updateProfileAction(
       return supabase.from("profiles").insert(payload).select().single();
     };
 
-    let result = await runSave(payloadWithPhone);
+    let result = await runSave(fullPayload);
 
-    // If optional `phone` migration hasn't been applied yet and phone wasn't supplied, fall back cleanly
-    if (
-      result.error &&
-      result.error.message.toLowerCase().includes("phone") &&
-      !profileData.phone?.trim()
-    ) {
-      result = await runSave(basePayload);
+    // Gracefully retry without optional migration columns if not yet applied and unused
+    if (result.error) {
+      const msg = result.error.message.toLowerCase();
+      const retryPayload = { ...fullPayload };
+      let shouldRetry = false;
+
+      if (msg.includes("phone") && !profileData.phone?.trim()) {
+        delete retryPayload.phone;
+        shouldRetry = true;
+      }
+      if (msg.includes("about_avatar_url") && !profileData.about_avatar_url) {
+        delete retryPayload.about_avatar_url;
+        shouldRetry = true;
+      }
+
+      if (shouldRetry) {
+        result = await runSave(retryPayload);
+      }
     }
 
     if (result.error) {
       return { success: false, error: result.error.message };
     }
 
-    // Clean up replaced avatar only after DB persistence succeeds
-    if (
-      previousAvatarUrl &&
-      previousAvatarUrl !== result.data?.avatar_url
-    ) {
+    if (previousAvatarUrl && previousAvatarUrl !== result.data?.avatar_url) {
       await deleteStorageAssetByUrlAction(previousAvatarUrl);
+    }
+    if (
+      previousAboutAvatarUrl &&
+      previousAboutAvatarUrl !== result.data?.about_avatar_url
+    ) {
+      await deleteStorageAssetByUrlAction(previousAboutAvatarUrl);
     }
 
     await logAdminActivity("UPDATE", "profile", result.data?.id, {
@@ -115,7 +132,8 @@ export async function updateProfileAction(
 
 export async function updateProfileAvatarAction(
   avatarUrl: string | null,
-  previousAvatarUrl?: string | null
+  previousAvatarUrl?: string | null,
+  target: "home" | "about" = "home"
 ) {
   if (!isSupabaseConfigured()) {
     return { success: false, error: "Database backend is not configured." };
@@ -123,6 +141,8 @@ export async function updateProfileAvatarAction(
 
   const { isAdmin, error: authError } = await checkIsAdmin();
   if (!isAdmin) return { success: false, error: authError || "Unauthorized access." };
+
+  const column = target === "about" ? "about_avatar_url" : "avatar_url";
 
   try {
     const supabase = await createClient();
@@ -145,7 +165,7 @@ export async function updateProfileAvatarAction(
     const { data, error } = await supabase
       .from("profiles")
       .update({
-        avatar_url: avatarUrl,
+        [column]: avatarUrl,
         updated_at: new Date().toISOString(),
       })
       .eq("id", existing.id)
@@ -153,6 +173,16 @@ export async function updateProfileAvatarAction(
       .single();
 
     if (error) {
+      if (
+        target === "about" &&
+        error.message.toLowerCase().includes("about_avatar_url")
+      ) {
+        return {
+          success: false,
+          error:
+            "Database column 'about_avatar_url' is missing. Run supabase/queries/05_add_about_avatar.sql in Supabase SQL Editor first.",
+        };
+      }
       return { success: false, error: error.message };
     }
 
@@ -160,9 +190,12 @@ export async function updateProfileAvatarAction(
       await deleteStorageAssetByUrlAction(previousAvatarUrl);
     }
 
-    await logAdminActivity("UPDATE_AVATAR", "profile", existing.id, {
-      has_avatar: Boolean(avatarUrl),
-    });
+    await logAdminActivity(
+      target === "about" ? "UPDATE_ABOUT_AVATAR" : "UPDATE_AVATAR",
+      "profile",
+      existing.id,
+      { target, has_avatar: Boolean(avatarUrl) }
+    );
 
     revalidatePath("/", "layout");
     revalidatePath("/");

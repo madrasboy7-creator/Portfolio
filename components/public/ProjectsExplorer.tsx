@@ -1,9 +1,10 @@
 "use client";
 
 import React, { useState } from "react";
+import { motion } from "framer-motion";
 import { Project } from "@/lib/db/types";
 import { ProjectCard } from "@/components/public/ProjectCard";
-import { Search, Filter, Layers } from "lucide-react";
+import { Search, Layers } from "lucide-react";
 
 interface ProjectsExplorerProps {
   initialProjects: Project[];
@@ -32,21 +33,31 @@ export function ProjectsExplorer({ initialProjects }: ProjectsExplorerProps) {
     <div className="space-y-8">
       {/* Filter and Search Bar */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-4 rounded-2xl border border-border bg-card/60 backdrop-blur-md">
-        {/* Category Filter Pills */}
+        {/* Category Filter Pills with Smooth Active Transition */}
         <div className="flex items-center gap-1.5 w-full sm:w-auto overflow-x-auto pb-2 sm:pb-0">
-          {categories.map((category) => (
-            <button
-              key={category}
-              onClick={() => setActiveCategory(category)}
-              className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
-                activeCategory === category
-                  ? "bg-primary text-primary-foreground shadow-sm"
-                  : "text-muted hover:text-foreground hover:bg-muted-background"
-              }`}
-            >
-              {category} Projects
-            </button>
-          ))}
+          {categories.map((category) => {
+            const isActive = activeCategory === category;
+            return (
+              <button
+                key={category}
+                onClick={() => setActiveCategory(category)}
+                className={`relative px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors ${
+                  isActive
+                    ? "text-primary-foreground"
+                    : "text-muted hover:text-foreground hover:bg-muted-background"
+                }`}
+              >
+                {isActive && (
+                  <motion.span
+                    layoutId="projects-filter-pill"
+                    transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                    className="absolute inset-0 rounded-xl bg-primary shadow-sm"
+                  />
+                )}
+                <span className="relative z-10">{category} Projects</span>
+              </button>
+            );
+          })}
         </div>
 
         {/* Search Input */}

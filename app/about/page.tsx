@@ -162,7 +162,7 @@ export default async function AboutPage() {
             {/* Right Side: Prominent Portrait over Blue Abstract Shape */}
             <div className="lg:col-span-5 flex justify-center">
               <PortraitShowcase
-                avatarUrl={profile.avatar_url}
+                avatarUrl={profile.about_avatar_url || null}
                 fullName={profile.full_name}
                 subtitle={profile.brand_statement}
                 variant="about"

@@ -28,6 +28,7 @@ export const DEFAULT_PROFILE: Profile = {
   email: "thirukailashdevil@gmail.com",
   brand_statement: "Discipline Beyond Code",
   avatar_url: null,
+  about_avatar_url: null,
   hero_badge: "Available for Internships & Projects",
   availability_status: "available",
   created_at: new Date().toISOString(),

@@ -9,6 +9,7 @@ export interface Profile {
   phone?: string | null;
   brand_statement: string;
   avatar_url: string | null;
+  about_avatar_url?: string | null;
   hero_badge: string;
   availability_status: 'available' | 'busy' | 'open';
   created_at: string;

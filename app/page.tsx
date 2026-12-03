@@ -16,7 +16,6 @@ import {
   getSiteSettings,
 } from "@/lib/db/queries";
 import {
-  ArrowRight,
   Briefcase,
   Award,
   Layers,
@@ -88,7 +87,7 @@ export default async function HomePage() {
       {/* 2. Featured Projects Section */}
       <section id="featured-projects" className="py-20 border-t border-border/60 bg-muted-background/30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-12">
+          <div className="mb-12">
             <div>
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-500/10 text-sky-500 text-xs font-semibold mb-3">
                 <Layers className="w-3.5 h-3.5" />
@@ -101,14 +100,6 @@ export default async function HomePage() {
                 Real-world web platforms, digital systems, and full-stack solutions built with modern architecture.
               </p>
             </div>
-
-            <Link
-              href="/projects"
-              className="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:text-primary-hover group self-start md:self-auto"
-            >
-              <span>Explore All Projects</span>
-              <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
-            </Link>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-8">
@@ -125,14 +116,13 @@ export default async function HomePage() {
           skills={allSkills}
           categories={skillCategories}
           headingAs="h2"
-          showExploreLink
         />
       </div>
 
       {/* 4. Experience & Leadership Highlight */}
       <section className="py-20 border-t border-border bg-muted-background/20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-12">
+          <div className="mb-12">
             <div>
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-500/10 text-sky-500 text-xs font-semibold mb-3">
                 <Briefcase className="w-3.5 h-3.5" />
@@ -145,14 +135,6 @@ export default async function HomePage() {
                 Industry internship experience and collegiate leadership driving technical development.
               </p>
             </div>
-
-            <Link
-              href="/experience"
-              className="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:text-primary-hover group self-start md:self-auto"
-            >
-              <span>View Full Timeline</span>
-              <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
-            </Link>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -203,7 +185,7 @@ export default async function HomePage() {
       {/* 5. Discipline & Achievements Highlight */}
       <section className="py-20 border-t border-border">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-12">
+          <div className="mb-12">
             <div>
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 text-amber-500 text-xs font-semibold mb-3">
                 <Award className="w-3.5 h-3.5" />
@@ -216,14 +198,6 @@ export default async function HomePage() {
                 The mental resilience, focus, and precision developed on the tatami translated directly into software engineering.
               </p>
             </div>
-
-            <Link
-              href="/achievements"
-              className="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:text-primary-hover group self-start md:self-auto"
-            >
-              <span>Explore All Accolades</span>
-              <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
-            </Link>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

@@ -137,6 +137,7 @@ export function Navbar() {
                     <Link
                       href={item.href}
                       prefetch={true}
+                      onClick={() => setMobileMenuOpen(false)}
                       className={`block px-4 py-3 text-sm font-medium rounded-xl transition-colors ${
                         isActive
                           ? "bg-primary text-primary-foreground font-semibold"
